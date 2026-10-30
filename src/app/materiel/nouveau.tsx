@@ -1,0 +1,267 @@
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import { Redirect, router, type Href } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { Glass } from '@/components/faille/glass';
+import { CameraIcon, CategoryIcon, CloseIcon, ImageIcon } from '@/components/faille/icons';
+import { KeyboardScreen } from '@/components/faille/keyboard-screen';
+import { SiteMap } from '@/components/faille/site-map';
+import { creerEquipement } from '@/lib/equipements';
+import { CATEGORIES, type Categorie } from '@/lib/signalements';
+import { useAuth } from '@/providers/auth';
+import { fonts, useFaille } from '@/theme/faille';
+
+/** « 0319 » → « 03/19 », « 032019 » → « 03/2019 » */
+function formaterMois(t: string) {
+  const chiffres = t.replace(/\D/g, '').slice(0, 6);
+  return chiffres.length > 2 ? `${chiffres.slice(0, 2)}/${chiffres.slice(2)}` : chiffres;
+}
+
+/** « 03/2019 » → « 2019-03-01 » ; '' → null ; invalide → undefined */
+function versDate(t: string): string | null | undefined {
+  if (!t.trim()) return null;
+  const m = /^(0[1-9]|1[0-2])\/(\d{4})$/.exec(t.trim());
+  if (!m) return undefined;
+  const annee = Number(m[2]);
+  if (annee < 1950 || annee > new Date().getFullYear()) return undefined;
+  return `${m[2]}-${m[1]}-01`;
+}
+
+export default function NouveauMaterielScreen() {
+  const { c } = useFaille();
+  const { session, profile } = useAuth();
+
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [cat, setCat] = useState<Categorie>('porte');
+  const [nom, setNom] = useState('');
+  const [code, setCode] = useState('');
+  const [batiment, setBatiment] = useState('');
+  const [local, setLocal] = useState('');
+  const [pose, setPose] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  if (!session || (profile && profile.role === 'signaleur')) return <Redirect href={'/' as Href} />;
+
+  const valide = nom.trim().length >= 2 && code.trim().length >= 3;
+
+  async function choisirPhoto(source: 'camera' | 'galerie') {
+    setErreur(null);
+    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.6, exif: false };
+    if (source === 'camera') {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        setErreur("Autorisez l'appareil photo dans les réglages du téléphone.");
+        return;
+      }
+    }
+    const r =
+      source === 'camera' ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+    if (!r.canceled && r.assets[0]) setPhoto(r.assets[0].uri);
+  }
+
+  function fermer() {
+    if (router.canGoBack()) router.back();
+    else router.replace('/registre' as Href);
+  }
+
+  async function enregistrer() {
+    if (!valide || busy) return;
+    const pose_le = versDate(pose);
+    if (pose_le === undefined) {
+      setErreur('Date de pose : MM/AAAA');
+      return;
+    }
+    setBusy(true);
+    setErreur(null);
+    try {
+      const e = await creerEquipement({ code, categorie: cat, nom, batiment, local, pose_le, photoUri: photo });
+      router.replace(`/materiel/${e.id}` as Href);
+    } catch (err) {
+      setErreur(err instanceof Error ? err.message : "Échec de l'enregistrement");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const champs: {
+    label: string;
+    value: string;
+    set: (v: string) => void;
+    placeholder: string;
+    props?: Partial<React.ComponentProps<typeof TextInput>>;
+  }[] = [
+    { label: 'Nom', value: nom, set: setNom, placeholder: 'Porte coupe-feu' },
+    {
+      label: 'Référence',
+      value: code,
+      set: (v) => setCode(v.toUpperCase()),
+      placeholder: 'PCF-B-012',
+      props: { autoCapitalize: 'characters', autoCorrect: false },
+    },
+    { label: 'Bâtiment', value: batiment, set: setBatiment, placeholder: 'Bât. B' },
+    { label: 'Local', value: local, set: setLocal, placeholder: 'Hall' },
+    {
+      label: 'Posé en',
+      value: pose,
+      set: (v) => setPose(formaterMois(v)),
+      placeholder: 'MM/AAAA',
+      props: { keyboardType: 'number-pad', maxLength: 7 },
+    },
+  ];
+
+  return (
+    <View style={[styles.root, { backgroundColor: c.bg }]}>
+      <SiteMap />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: c.veil }]} />
+
+      <KeyboardScreen contentStyle={styles.scroll}>
+        <Pressable onPress={fermer} accessibilityRole="button" accessibilityLabel="Annuler">
+          <Glass interactive style={styles.close}>
+            <CloseIcon size={18} color={c.text} />
+          </Glass>
+        </Pressable>
+
+        <Text style={[styles.title, { color: c.text }]}>{'Nouveau\nmatériel'}</Text>
+
+        {/* Photo */}
+        <View style={styles.photoRow}>
+          {photo ? (
+            <View>
+              <Image source={{ uri: photo }} style={styles.vignette} contentFit="cover" />
+              <Pressable
+                onPress={() => setPhoto(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Retirer la photo"
+                style={[styles.retirer, { backgroundColor: c.bg }]}>
+                <CloseIcon size={12} color={c.text} />
+              </Pressable>
+            </View>
+          ) : null}
+          <Pressable onPress={() => choisirPhoto('camera')} accessibilityRole="button" style={styles.flex}>
+            <Glass interactive style={styles.photoBtn}>
+              <CameraIcon size={20} color={c.text} />
+              <Text style={[styles.photoText, { color: c.text }]}>Photo</Text>
+            </Glass>
+          </Pressable>
+          <Pressable onPress={() => choisirPhoto('galerie')} accessibilityRole="button" style={styles.flex}>
+            <Glass interactive style={styles.photoBtn}>
+              <ImageIcon size={20} color={c.text} />
+              <Text style={[styles.photoText, { color: c.text }]}>Galerie</Text>
+            </Glass>
+          </Pressable>
+        </View>
+
+        {/* Type */}
+        <Text style={[styles.kicker, styles.section, { color: c.muted }]}>Type</Text>
+        <View style={styles.types}>
+          {CATEGORIES.map((k) => {
+            const on = k.k === cat;
+            const fg = on ? c.onAccent : c.text;
+            const contenu = (
+              <>
+                <CategoryIcon cat={k.k} size={16} color={fg} />
+                <Text style={[styles.typeText, { color: fg }]}>{k.label}</Text>
+              </>
+            );
+            return (
+              <Pressable
+                key={k.k}
+                onPress={() => setCat(k.k)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}>
+                {on ? (
+                  <View style={[styles.type, { backgroundColor: c.accent }]}>{contenu}</View>
+                ) : (
+                  <Glass interactive style={styles.type}>
+                    {contenu}
+                  </Glass>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* Champs */}
+        <Glass style={styles.form}>
+          {champs.map((f, i) => (
+            <View key={f.label} style={[styles.field, i > 0 && { borderTopWidth: 1, borderTopColor: c.line }]}>
+              <Text style={[styles.kicker, styles.fieldLabel, { color: c.muted }]}>{f.label}</Text>
+              <TextInput
+                value={f.value}
+                onChangeText={f.set}
+                placeholder={f.placeholder}
+                placeholderTextColor={c.muted}
+                style={[styles.input, { color: c.text }]}
+                accessibilityLabel={f.label}
+                {...f.props}
+              />
+            </View>
+          ))}
+        </Glass>
+
+        {erreur ? (
+          <Text style={[styles.erreur, { color: c.text }]} accessibilityLiveRegion="polite">
+            <Text style={{ color: c.signal }}>■ </Text>
+            {erreur}
+          </Text>
+        ) : null}
+
+        <Pressable
+          onPress={enregistrer}
+          disabled={!valide || busy}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !valide || busy }}
+          style={[styles.primary, { backgroundColor: c.accent, opacity: valide ? 1 : 0.45 }]}>
+          {busy ? (
+            <ActivityIndicator color={c.onAccent} />
+          ) : (
+            <Text style={[styles.primaryText, { color: c.onAccent }]}>Enregistrer</Text>
+          )}
+        </Pressable>
+      </KeyboardScreen>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  flex: { flex: 1 },
+  scroll: { paddingTop: 12, paddingBottom: 40 },
+  close: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  title: {
+    marginTop: 20,
+    fontFamily: fonts.titleBlack,
+    fontSize: 58,
+    lineHeight: 52,
+    textTransform: 'uppercase',
+  },
+  photoRow: { marginTop: 20, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  vignette: { width: 56, height: 56, borderRadius: 18 },
+  retirer: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoBtn: { height: 56, borderRadius: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  photoText: { fontFamily: fonts.bodySemiBold, fontSize: 15 },
+  kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
+  section: { marginTop: 20, marginBottom: 8 },
+  types: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  type: { height: 38, paddingHorizontal: 14, borderRadius: 19, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  typeText: { fontFamily: fonts.bodySemiBold, fontSize: 14 },
+  form: { marginTop: 18, borderRadius: 26, paddingHorizontal: 18 },
+  field: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
+  fieldLabel: { width: 82 },
+  input: { flex: 1, fontFamily: fonts.bodySemiBold, fontSize: 16, paddingVertical: 12 },
+  erreur: { marginTop: 14, fontFamily: fonts.bodyMedium, fontSize: 14 },
+  primary: { marginTop: 22, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  primaryText: { fontFamily: fonts.bodyBold, fontSize: 16 },
+});
