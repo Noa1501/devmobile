@@ -1,5 +1,6 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { FlashList } from '@shopify/flash-list';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -9,6 +10,7 @@ import { Glass } from '@/components/faille/glass';
 import { NAV_BAR_ESPACE } from '@/components/faille/nav-bar';
 import { SiteMap } from '@/components/faille/site-map';
 import { ETAT_LABEL, listerEquipements, type Equipement } from '@/lib/equipements';
+import { etageLabel } from '@/lib/lieu';
 import type { Categorie } from '@/lib/signalements';
 import { useAuth } from '@/providers/auth';
 import { fonts, useFaille } from '@/theme/faille';
@@ -84,97 +86,104 @@ export default function RegistreScreen() {
       <View style={[StyleSheet.absoluteFill, { backgroundColor: c.veil }]} />
 
       <SafeAreaView style={styles.flex} edges={['top']}>
-        <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: NAV_BAR_ESPACE + insets.bottom }]}
+        <FlashList
+          data={visibles}
+          keyExtractor={(e) => e.id}
+          contentContainerStyle={{ ...styles.scroll, paddingBottom: NAV_BAR_ESPACE + insets.bottom }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           refreshControl={
             <RefreshControl refreshing={chargement} onRefresh={() => charger()} tintColor={c.text} />
-          }>
-          <View style={styles.topRow}>
-            <CompteButton />
-          </View>
+          }
+          ItemSeparatorComponent={Espace}
+          ListHeaderComponent={
+            <View style={styles.entete}>
+            <View style={styles.topRow}>
+              <CompteButton />
+            </View>
 
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: c.text }]}>Registre</Text>
-            {peutAjouter ? (
-              <Pressable
-                onPress={() => router.push('/materiel/nouveau' as Href)}
-                accessibilityRole="button"
-                accessibilityLabel="Ajouter un matériel"
-                style={[styles.plus, { backgroundColor: c.accent }]}>
-                <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={c.onAccent} strokeWidth={2.4} strokeLinecap="round">
-                  <Path d="M12 5v14M5 12h14" />
-                </Svg>
-              </Pressable>
-            ) : null}
-          </View>
-
-          {/* Recherche */}
-          <Glass style={styles.search}>
-            <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={c.muted} strokeWidth={2} strokeLinecap="round">
-              <Circle cx={11} cy={11} r={7} />
-              <Path d="m20 20-3.5-3.5" />
-            </Svg>
-            <TextInput
-              value={recherche}
-              onChangeText={setRecherche}
-              placeholder="Nom, référence ou lieu"
-              placeholderTextColor={c.muted}
-              style={[styles.searchInput, { color: c.text }]}
-              autoCorrect={false}
-              returnKeyType="search"
-              accessibilityLabel="Rechercher"
-            />
-          </Glass>
-
-          {/* Filtres */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            {FILTRES.map((f) => {
-              const on = f.k === filtre;
-              return (
+            <View style={styles.header}>
+              <Text style={[styles.title, { color: c.text }]}>Registre</Text>
+              {peutAjouter ? (
                 <Pressable
-                  key={f.k}
-                  onPress={() => setFiltre(f.k)}
+                  onPress={() => router.push('/materiel/nouveau' as Href)}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: on }}>
-                  {on ? (
-                    <View style={[styles.chip, { backgroundColor: c.accent }]}>
-                      <Text style={[styles.chipText, { color: c.onAccent }]}>{f.label}</Text>
-                    </View>
-                  ) : (
-                    <Glass interactive style={styles.chip}>
-                      <Text style={[styles.chipText, { color: c.text }]}>{f.label}</Text>
-                    </Glass>
-                  )}
+                  accessibilityLabel="Ajouter un matériel"
+                  style={[styles.plus, { backgroundColor: c.accent }]}>
+                  <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={c.onAccent} strokeWidth={2.4} strokeLinecap="round">
+                    <Path d="M12 5v14M5 12h14" />
+                  </Svg>
                 </Pressable>
-              );
-            })}
-          </ScrollView>
+              ) : null}
+            </View>
 
-          {erreur ? (
-            <Text style={[styles.erreur, { color: c.text }]}>
-              <Text style={{ color: c.signal }}>■ </Text>
-              {erreur}
-            </Text>
-          ) : null}
+            {/* Recherche */}
+            <Glass style={styles.search}>
+              <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={c.muted} strokeWidth={2} strokeLinecap="round">
+                <Circle cx={11} cy={11} r={7} />
+                <Path d="m20 20-3.5-3.5" />
+              </Svg>
+              <TextInput
+                value={recherche}
+                onChangeText={setRecherche}
+                placeholder="Nom, référence ou lieu"
+                placeholderTextColor={c.muted}
+                style={[styles.searchInput, { color: c.text }]}
+                autoCorrect={false}
+                returnKeyType="search"
+                accessibilityLabel="Rechercher"
+              />
+            </Glass>
 
-          {/* Liste */}
-          <Glass style={styles.list}>
-            {!chargement && visibles.length === 0 ? (
-              <Text style={[styles.empty, { color: c.muted }]}>
-                {liste.length === 0 ? 'Aucun matériel enregistré.' : 'Aucun résultat.'}
+            {/* Filtres */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+              {FILTRES.map((f) => {
+                const on = f.k === filtre;
+                return (
+                  <Pressable
+                    key={f.k}
+                    onPress={() => setFiltre(f.k)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}>
+                    {on ? (
+                      <View style={[styles.chip, { backgroundColor: c.accent }]}>
+                        <Text style={[styles.chipText, { color: c.onAccent }]}>{f.label}</Text>
+                      </View>
+                    ) : (
+                      <Glass interactive style={styles.chip}>
+                        <Text style={[styles.chipText, { color: c.text }]}>{f.label}</Text>
+                      </Glass>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            {erreur ? (
+              <Text style={[styles.erreur, { color: c.text }]}>
+                <Text style={{ color: c.signal }}>■ </Text>
+                {erreur}
               </Text>
             ) : null}
-            {visibles.map((e, i) => {
-              const lieu = [e.batiment, e.local].filter(Boolean).join(' · ');
-              return (
-                <Pressable
-                  key={e.id}
-                  onPress={() => router.push(`/materiel/${e.id}` as Href)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${e.nom}, ${e.code}, ${ETAT_LABEL[e.etat]}`}
-                  style={[styles.row, i > 0 && { borderTopWidth: 1, borderTopColor: c.line }]}>
+            </View>
+          }
+          ListEmptyComponent={
+            chargement ? null : (
+              <Glass style={styles.vide}>
+                <Text style={[styles.empty, { color: c.muted }]}>
+                  {liste.length === 0 ? 'Aucun matériel enregistré.' : 'Aucun résultat.'}
+                </Text>
+              </Glass>
+            )
+          }
+          renderItem={({ item: e }) => {
+            const lieu = [e.batiment, etageLabel(e.etage), e.local].filter(Boolean).join(' · ');
+            return (
+              <Pressable
+                onPress={() => router.push(`/materiel/${e.id}` as Href)}
+                accessibilityRole="button"
+                accessibilityLabel={`${e.nom}, ${e.code}, ${ETAT_LABEL[e.etat]}`}>
+                <Glass interactive style={styles.row}>
                   <View style={[styles.dot, puce(e)]} />
                   <View style={styles.flex}>
                     <Text style={[styles.nom, { color: c.text }]} numberOfLines={1}>
@@ -185,15 +194,18 @@ export default function RegistreScreen() {
                     </Text>
                   </View>
                   <Text style={[styles.date, { color: c.muted }]}>{moisAn(e.derniere)}</Text>
-                </Pressable>
-              );
-            })}
-          </Glass>
-        </ScrollView>
+                </Glass>
+              </Pressable>
+            );
+          }}
+        />
       </SafeAreaView>
     </View>
   );
 }
+
+/** Espace de 8 px entre deux cartes. */
+const Espace = () => <View style={styles.espace} />;
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
@@ -218,9 +230,11 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: fonts.bodySemiBold, fontSize: 14 },
   kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
   erreur: { marginTop: 12, fontFamily: fonts.bodyMedium, fontSize: 14 },
-  list: { marginTop: 12, borderRadius: 28, paddingHorizontal: 16 },
+  entete: { paddingBottom: 16 },
+  vide: { borderRadius: 20 },
+  espace: { height: 8 },
   empty: { paddingVertical: 22, fontFamily: fonts.body, fontSize: 14, textAlign: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 20 },
   dot: { width: 10, height: 10 },
   nom: { fontFamily: fonts.bodySemiBold, fontSize: 16 },
   date: { fontFamily: fonts.mono, fontSize: 11 },

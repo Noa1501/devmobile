@@ -1,12 +1,13 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Redirect, router, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Glass } from '@/components/faille/glass';
 import { CameraIcon, CategoryIcon, CloseIcon, ImageIcon } from '@/components/faille/icons';
 import { KeyboardScreen } from '@/components/faille/keyboard-screen';
+import { LIEU_VIDE, LieuPicker, type LieuSaisi } from '@/components/faille/lieu-picker';
 import { SiteMap } from '@/components/faille/site-map';
 import { creerEquipement } from '@/lib/equipements';
 import { CATEGORIES, type Categorie } from '@/lib/signalements';
@@ -37,15 +38,15 @@ export default function NouveauMaterielScreen() {
   const [cat, setCat] = useState<Categorie>('porte');
   const [nom, setNom] = useState('');
   const [code, setCode] = useState('');
-  const [batiment, setBatiment] = useState('');
-  const [local, setLocal] = useState('');
+  const [lieuSaisi, setLieuSaisi] = useState<LieuSaisi>(LIEU_VIDE);
+  const changerLieu = useCallback((p: Partial<LieuSaisi>) => setLieuSaisi((l) => ({ ...l, ...p })), []);
   const [pose, setPose] = useState('');
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
   if (!session || (profile && profile.role === 'signaleur')) return <Redirect href={'/' as Href} />;
 
-  const valide = nom.trim().length >= 2 && code.trim().length >= 3;
+  const valide = nom.trim().length >= 2 && code.trim().length >= 3 && !!lieuSaisi.etage;
 
   async function choisirPhoto(source: 'camera' | 'galerie') {
     setErreur(null);
@@ -77,7 +78,18 @@ export default function NouveauMaterielScreen() {
     setBusy(true);
     setErreur(null);
     try {
-      const e = await creerEquipement({ code, categorie: cat, nom, batiment, local, pose_le, photoUri: photo });
+      const e = await creerEquipement({
+        code,
+        categorie: cat,
+        nom,
+        batiment: lieuSaisi.batiment ?? undefined,
+        local: lieuSaisi.precision,
+        etage: lieuSaisi.etage,
+        latitude: lieuSaisi.coord?.latitude ?? null,
+        longitude: lieuSaisi.coord?.longitude ?? null,
+        pose_le,
+        photoUri: photo,
+      });
       router.replace(`/materiel/${e.id}` as Href);
     } catch (err) {
       setErreur(err instanceof Error ? err.message : "Échec de l'enregistrement");
@@ -101,8 +113,6 @@ export default function NouveauMaterielScreen() {
       placeholder: 'PCF-B-012',
       props: { autoCapitalize: 'characters', autoCorrect: false },
     },
-    { label: 'Bâtiment', value: batiment, set: setBatiment, placeholder: 'Bât. B' },
-    { label: 'Local', value: local, set: setLocal, placeholder: 'Hall' },
     {
       label: 'Posé en',
       value: pose,
@@ -201,6 +211,8 @@ export default function NouveauMaterielScreen() {
             </View>
           ))}
         </Glass>
+
+        <LieuPicker value={lieuSaisi} onChange={changerLieu} etageRequis />
 
         {erreur ? (
           <Text style={[styles.erreur, { color: c.text }]} accessibilityLiveRegion="polite">

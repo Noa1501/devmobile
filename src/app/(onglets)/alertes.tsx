@@ -1,6 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
+import { Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -212,153 +213,166 @@ export default function AlertesScreen() {
     },
   ].filter((p) => p.visible);
 
+  function carteAlerte(a: Alerte) {
+    const i = icone(a.type);
+    const question = a.type === 'resolu' && !a.reponse;
+    const sous = [a.texte, depuis(a.created_at)].filter(Boolean).join(' · ');
+    return (
+      <Pressable
+        onPress={() => ouvrir(a)}
+        accessibilityRole="button"
+        accessibilityLabel={`${a.lu ? '' : 'Non lue. '}${a.titre}. ${sous}`}>
+        <Glass style={styles.card}>
+          <View
+            style={[styles.typeIcon, i.bg ? { backgroundColor: i.bg } : { borderWidth: 1, borderColor: c.line }]}>
+            {i.el}
+          </View>
+          <View style={styles.flex}>
+            <View style={styles.titreRow}>
+              <Text
+                style={[styles.cardTitre, { color: c.text, fontFamily: a.lu ? fonts.bodyMedium : fonts.bodyBold }]}
+                numberOfLines={2}>
+                {a.titre}
+              </Text>
+              {!a.lu ? <View style={[styles.nonLu, { backgroundColor: c.accent }]} /> : null}
+            </View>
+            <Text style={[styles.kicker, { color: c.muted, marginTop: 3 }]} numberOfLines={1}>
+              {sous}
+            </Text>
+            {a.reponse ? (
+              <Text style={[styles.kicker, { color: c.text, marginTop: 6 }]}>
+                {a.reponse === 'ok' ? 'Merci, c’est noté.' : 'Rouvert, un technicien va repasser.'}
+              </Text>
+            ) : null}
+          </View>
+          {question ? (
+            <View style={styles.reponses}>
+              <Pressable
+                onPress={() => reponse(a, false)}
+                disabled={enCours === a.id}
+                accessibilityRole="button"
+                accessibilityLabel="Non, toujours là"
+                style={[styles.rond, { borderColor: c.line, opacity: enCours === a.id ? 0.4 : 1 }]}>
+                <CrossIcon size={16} color={c.text} />
+              </Pressable>
+              <Pressable
+                onPress={() => reponse(a, true)}
+                disabled={enCours === a.id}
+                accessibilityRole="button"
+                accessibilityLabel="Oui, c'est réparé"
+                style={[styles.rond, { backgroundColor: c.accent, borderColor: c.accent, opacity: enCours === a.id ? 0.4 : 1 }]}>
+                <CheckIcon size={16} color={c.onAccent} />
+              </Pressable>
+            </View>
+          ) : a.signalement_id ? (
+            <Chevron color={c.muted} />
+          ) : null}
+        </Glass>
+      </Pressable>
+    );
+  }
+
   return (
     <View style={[styles.root, { backgroundColor: c.bg }]}>
       <SiteMap />
       <View style={[StyleSheet.absoluteFill, { backgroundColor: c.veil }]} />
 
       <SafeAreaView style={styles.flex} edges={['top']}>
-        <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: NAV_BAR_ESPACE + insets.bottom }]}
-          refreshControl={<RefreshControl refreshing={chargement} onRefresh={recharger} tintColor={c.text} />}>
-          <View style={styles.topRow}>
-            <CompteButton />
-          </View>
+        <FlashList
+          data={alertes}
+          keyExtractor={(a) => a.id}
+          extraData={enCours}
+          contentContainerStyle={{ ...styles.scroll, paddingBottom: NAV_BAR_ESPACE + insets.bottom }}
+          refreshControl={<RefreshControl refreshing={chargement} onRefresh={recharger} tintColor={c.text} />}
+          ItemSeparatorComponent={Espace}
+          ListHeaderComponent={
+            <View style={styles.entete}>
+              <View style={styles.topRow}>
+                <CompteButton />
+              </View>
 
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: c.text }]}>Alertes</Text>
-            {nonLues > 0 ? (
-              <Pressable onPress={toutLire} accessibilityRole="button" accessibilityLabel="Tout marquer comme lu">
-                <Glass interactive style={styles.iconBtn}>
-                  <DoubleCheckIcon color={c.text} />
-                </Glass>
-              </Pressable>
-            ) : null}
-          </View>
+              <View style={styles.header}>
+                <Text style={[styles.title, { color: c.text }]}>Alertes</Text>
+                {nonLues > 0 ? (
+                  <Pressable onPress={toutLire} accessibilityRole="button" accessibilityLabel="Tout marquer comme lu">
+                    <Glass interactive style={styles.iconBtn}>
+                      <DoubleCheckIcon color={c.text} />
+                    </Glass>
+                  </Pressable>
+                ) : null}
+              </View>
 
-          {erreur ? (
-            <Text style={[styles.erreur, { color: c.text }]}>
-              <Text style={{ color: c.signal }}>■ </Text>
-              {erreur}
-            </Text>
-          ) : null}
-
-          {/* Alertes */}
-          <View style={styles.cards}>
-            {!chargement && alertes.length === 0 ? (
+              {erreur ? (
+                <Text style={[styles.erreur, { color: c.text }]}>
+                  <Text style={{ color: c.signal }}>■ </Text>
+                  {erreur}
+                </Text>
+              ) : null}
+            </View>
+          }
+          ListEmptyComponent={
+            chargement ? null : (
               <Glass style={styles.card}>
                 <Text style={[styles.vide, { color: c.muted }]}>Aucune alerte pour l&apos;instant.</Text>
               </Glass>
-            ) : null}
-            {alertes.map((a) => {
-              const i = icone(a.type);
-              const question = a.type === 'resolu' && !a.reponse;
-              const sous = [a.texte, depuis(a.created_at)].filter(Boolean).join(' · ');
-              return (
-                <Pressable
-                  key={a.id}
-                  onPress={() => ouvrir(a)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${a.lu ? '' : 'Non lue. '}${a.titre}. ${sous}`}>
-                  <Glass style={styles.card}>
-                    <View
-                      style={[styles.typeIcon, i.bg ? { backgroundColor: i.bg } : { borderWidth: 1, borderColor: c.line }]}>
-                      {i.el}
-                    </View>
-                    <View style={styles.flex}>
-                      <View style={styles.titreRow}>
-                        <Text
-                          style={[styles.cardTitre, { color: c.text, fontFamily: a.lu ? fonts.bodyMedium : fonts.bodyBold }]}
-                          numberOfLines={2}>
-                          {a.titre}
-                        </Text>
-                        {!a.lu ? <View style={[styles.nonLu, { backgroundColor: c.accent }]} /> : null}
-                      </View>
-                      <Text style={[styles.kicker, { color: c.muted, marginTop: 3 }]} numberOfLines={1}>
-                        {sous}
-                      </Text>
-                      {a.reponse ? (
-                        <Text style={[styles.kicker, { color: c.text, marginTop: 6 }]}>
-                          {a.reponse === 'ok' ? 'Merci, c’est noté.' : 'Rouvert, un technicien va repasser.'}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {question ? (
-                      <View style={styles.reponses}>
-                        <Pressable
-                          onPress={() => reponse(a, false)}
-                          disabled={enCours === a.id}
-                          accessibilityRole="button"
-                          accessibilityLabel="Non, toujours là"
-                          style={[styles.rond, { borderColor: c.line, opacity: enCours === a.id ? 0.4 : 1 }]}>
-                          <CrossIcon size={16} color={c.text} />
-                        </Pressable>
-                        <Pressable
-                          onPress={() => reponse(a, true)}
-                          disabled={enCours === a.id}
-                          accessibilityRole="button"
-                          accessibilityLabel="Oui, c'est réparé"
-                          style={[styles.rond, { backgroundColor: c.accent, borderColor: c.accent, opacity: enCours === a.id ? 0.4 : 1 }]}>
-                          <CheckIcon size={16} color={c.onAccent} />
-                        </Pressable>
-                      </View>
-                    ) : a.signalement_id ? (
-                      <Chevron color={c.muted} />
-                    ) : null}
+            )
+          }
+          renderItem={({ item }) => carteAlerte(item)}
+          ListFooterComponent={
+            <View>
+              {/* Réglages */}
+              <Text style={[styles.kicker, styles.section, { color: c.muted }]}>Réglages</Text>
+              <Glass style={styles.prefs}>
+                {prefs.map((p, i) => (
+                  <View key={p.k} style={[styles.pref, i > 0 && { borderTopWidth: 1, borderTopColor: c.line }]}>
+                    {p.el}
+                    <Text style={[styles.prefTitre, { color: c.text }]}>{p.titre}</Text>
+                    {p.note ? <Text style={[styles.kicker, { color: c.muted }]}>{p.note}</Text> : null}
+                    <Interrupteur on={p.on} onChange={p.set} label={p.titre} disabled={p.disabled} />
+                  </View>
+                ))}
+              </Glass>
+
+              <View style={styles.test}>
+                <Text style={[styles.kicker, styles.flex, { color: c.muted }]}>
+                  {permission === 'autorisees'
+                    ? 'Notifications autorisées par le téléphone'
+                    : permission === 'refusees'
+                      ? 'Notifications refusées par le téléphone'
+                      : permission === 'a-demander'
+                        ? 'Permission pas encore demandée'
+                        : ''}
+                </Text>
+                <Pressable onPress={tester} accessibilityRole="button" hitSlop={8}>
+                  <Glass interactive style={styles.testBtn}>
+                    <Text style={[styles.testText, { color: c.text }]}>Tester</Text>
                   </Glass>
                 </Pressable>
-              );
-            })}
-          </View>
-
-          {/* Réglages */}
-          <Text style={[styles.kicker, styles.section, { color: c.muted }]}>Réglages</Text>
-          <Glass style={styles.prefs}>
-            {prefs.map((p, i) => (
-              <View key={p.k} style={[styles.pref, i > 0 && { borderTopWidth: 1, borderTopColor: c.line }]}>
-                {p.el}
-                <Text style={[styles.prefTitre, { color: c.text }]}>{p.titre}</Text>
-                {p.note ? <Text style={[styles.kicker, { color: c.muted }]}>{p.note}</Text> : null}
-                <Interrupteur on={p.on} onChange={p.set} label={p.titre} disabled={p.disabled} />
               </View>
-            ))}
-          </Glass>
 
-          <View style={styles.test}>
-            <Text style={[styles.kicker, styles.flex, { color: c.muted }]}>
-              {permission === 'autorisees'
-                ? 'Notifications autorisées par le téléphone'
-                : permission === 'refusees'
-                  ? 'Notifications refusées par le téléphone'
-                  : permission === 'a-demander'
-                    ? 'Permission pas encore demandée'
-                    : ''}
-            </Text>
-            <Pressable onPress={tester} accessibilityRole="button" hitSlop={8}>
-              <Glass interactive style={styles.testBtn}>
-                <Text style={[styles.testText, { color: c.text }]}>Tester</Text>
-              </Glass>
-            </Pressable>
-          </View>
-
-          {message ? (
-            <View style={styles.message}>
-              <Text style={[styles.erreur, { color: c.text, marginTop: 0 }]} accessibilityLiveRegion="polite">
-                <Text style={{ color: c.signal }}>■ </Text>
-                {message.texte}
-              </Text>
-              {message.reglages ? (
-                <Pressable onPress={() => Linking.openSettings()} accessibilityRole="button" hitSlop={8}>
-                  <Text style={[styles.lien, { color: c.accent }]}>Ouvrir les réglages</Text>
-                </Pressable>
+              {message ? (
+                <View style={styles.message}>
+                  <Text style={[styles.erreur, { color: c.text, marginTop: 0 }]} accessibilityLiveRegion="polite">
+                    <Text style={{ color: c.signal }}>■ </Text>
+                    {message.texte}
+                  </Text>
+                  {message.reglages ? (
+                    <Pressable onPress={() => Linking.openSettings()} accessibilityRole="button" hitSlop={8}>
+                      <Text style={[styles.lien, { color: c.accent }]}>Ouvrir les réglages</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
               ) : null}
             </View>
-          ) : null}
-        </ScrollView>
+          }
+        />
       </SafeAreaView>
     </View>
   );
 }
+
+/** Espace de 8 px entre deux cartes. */
+const Espace = () => <View style={styles.espace} />;
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
@@ -370,7 +384,8 @@ const styles = StyleSheet.create({
   iconBtn: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
   erreur: { marginTop: 12, fontFamily: fonts.bodyMedium, fontSize: 14 },
-  cards: { marginTop: 16, gap: 8 },
+  entete: { paddingBottom: 16 },
+  espace: { height: 8 },
   card: { borderRadius: 24, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   vide: { flex: 1, paddingVertical: 8, fontFamily: fonts.body, fontSize: 14, textAlign: 'center' },
   typeIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },

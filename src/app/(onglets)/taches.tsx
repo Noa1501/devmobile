@@ -1,19 +1,21 @@
 import { Redirect, router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
+import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CompteButton } from '@/components/faille/compte-button';
 import { Glass } from '@/components/faille/glass';
+import { LieuBloc } from '@/components/faille/lieu-bloc';
 import { NAV_BAR_ESPACE } from '@/components/faille/nav-bar';
 import { ArrowIcon } from '@/components/faille/icons';
 import { SignalementRow, titreSignalement } from '@/components/faille/signalement-row';
 import { SiteMap } from '@/components/faille/site-map';
 import {
   ecouterSignalements,
-  lieuAffiche,
   listerSignalements,
   numeroAffiche,
+  positionDe,
   prendreSignalement,
   type Signalement,
 } from '@/lib/signalements';
@@ -107,109 +109,128 @@ export default function TachesScreen() {
       <View style={[StyleSheet.absoluteFill, { backgroundColor: c.veil }]} />
 
       <SafeAreaView style={styles.flex} edges={['top']}>
-        <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: NAV_BAR_ESPACE + insets.bottom }]}
+        <FlashList
+          data={visibles}
+          keyExtractor={(s) => s.id}
+          extraData={{ onglet, prise }}
+          contentContainerStyle={{ ...styles.scroll, paddingBottom: NAV_BAR_ESPACE + insets.bottom }}
           refreshControl={
             <RefreshControl refreshing={chargement} onRefresh={() => charger()} tintColor={c.text} />
-          }>
-          <View style={styles.topRow}>
-            <CompteButton />
-          </View>
-
-          <Text style={[styles.title, { color: c.text }]}>Tâches</Text>
-
-          {/* Onglets */}
-          <View style={[styles.tabs, { borderBottomColor: c.line }]} accessibilityRole="tablist">
-            {ONGLETS.map((o) => {
-              const on = o.k === onglet;
-              return (
-                <Pressable
-                  key={o.k}
-                  onPress={() => setOnglet(o.k)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
-                  style={[styles.tab, { borderBottomColor: on ? c.accent : 'transparent' }]}>
-                  <Text style={[styles.tabN, { color: on ? c.text : c.muted }]}>{parOnglet[o.k].length}</Text>
-                  <Text style={[styles.kicker, { color: on ? c.text : c.muted, marginTop: 6 }]}>{o.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {erreur ? (
-            <Text style={[styles.erreur, { color: c.text }]} accessibilityLiveRegion="polite">
-              <Text style={{ color: c.signal }}>■ </Text>
-              {erreur}
-            </Text>
-          ) : null}
-
-          {/* Carte « En cours » */}
-          {onglet === 'afaire' && enCours ? (
-            <Glass style={styles.card}>
-              <View style={styles.cardHead}>
-                <View style={[styles.cardDot, { backgroundColor: c.accent }]} />
-                <Text style={[styles.kicker, { color: c.muted }]}>En cours · {numeroAffiche(enCours.numero)}</Text>
+          }
+          ItemSeparatorComponent={Espace}
+          ListHeaderComponent={
+            <View style={styles.entete}>
+              <View style={styles.topRow}>
+                <CompteButton />
               </View>
-              <Text style={[styles.cardTitle, { color: c.text }]} numberOfLines={2}>
-                {titreSignalement(enCours)}
-              </Text>
-              <Text style={[styles.kicker, { color: c.muted, marginTop: 6 }]} numberOfLines={1}>
-                {[enCours.equipement?.code, lieuAffiche(enCours)].filter(Boolean).join(' · ')}
-              </Text>
-              <View style={styles.cardBtns}>
-                <Pressable onPress={() => ouvrir(enCours)} accessibilityRole="button" accessibilityLabel="Fiche du signalement">
-                  <Glass interactive style={styles.cardIcon}>
-                    <Text style={[styles.cardIconText, { color: c.text }]}>Fiche</Text>
-                  </Glass>
-                </Pressable>
-                <Pressable
-                  onPress={() => router.push(`/cloture/${enCours.id}` as Href)}
-                  accessibilityRole="button"
-                  style={[styles.cardMain, { backgroundColor: c.accent }]}>
-                  <Text style={[styles.cardMainText, { color: c.onAccent }]}>Compte rendu</Text>
-                  <ArrowIcon size={16} color={c.onAccent} />
-                </Pressable>
-              </View>
-            </Glass>
-          ) : null}
 
-          {/* Liste */}
-          <Glass style={styles.list}>
-            {!chargement && visibles.length === 0 ? (
-              <Text style={[styles.empty, { color: c.muted }]}>{VIDE[onglet]}</Text>
-            ) : null}
-            {visibles.map((s, i) => (
-              <SignalementRow
-                key={s.id}
-                s={s}
-                first={i === 0}
-                onPress={() => ouvrir(s)}
-                right={
-                  onglet === 'afaire' ? (
+              <Text style={[styles.title, { color: c.text }]}>Tâches</Text>
+
+              {/* Onglets */}
+              <View style={[styles.tabs, { borderBottomColor: c.line }]} accessibilityRole="tablist">
+                {ONGLETS.map((o) => {
+                  const on = o.k === onglet;
+                  return (
                     <Pressable
-                      onPress={() => prendre(s)}
-                      disabled={!!prise}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Prendre ${titreSignalement(s)}`}
-                      hitSlop={6}
-                      style={[styles.prendre, { backgroundColor: c.accent, opacity: prise && prise !== s.id ? 0.5 : 1 }]}>
-                      {prise === s.id ? (
-                        <ActivityIndicator size="small" color={c.onAccent} />
-                      ) : (
-                        <Text style={[styles.prendreText, { color: c.onAccent }]}>Prendre</Text>
-                      )}
+                      key={o.k}
+                      onPress={() => setOnglet(o.k)}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      style={[styles.tab, { borderBottomColor: on ? c.accent : 'transparent' }]}>
+                      <Text style={[styles.tabN, { color: on ? c.text : c.muted }]}>{parOnglet[o.k].length}</Text>
+                      <Text style={[styles.kicker, { color: on ? c.text : c.muted, marginTop: 6 }]}>{o.label}</Text>
                     </Pressable>
-                  ) : undefined
-                }
-              />
-            ))}
-          </Glass>
-        </ScrollView>
+                  );
+                })}
+              </View>
+
+              {erreur ? (
+                <Text style={[styles.erreur, { color: c.text }]} accessibilityLiveRegion="polite">
+                  <Text style={{ color: c.signal }}>■ </Text>
+                  {erreur}
+                </Text>
+              ) : null}
+
+              {/* Carte « En cours » */}
+              {onglet === 'afaire' && enCours ? (
+                <Glass style={styles.card}>
+                  <View style={styles.cardHead}>
+                    <View style={[styles.cardDot, { backgroundColor: c.accent }]} />
+                    <Text style={[styles.kicker, { color: c.muted }]}>En cours · {numeroAffiche(enCours.numero)}</Text>
+                  </View>
+                  <Text style={[styles.cardTitle, { color: c.text }]} numberOfLines={2}>
+                    {titreSignalement(enCours)}
+                  </Text>
+                  {enCours.equipement?.code ? (
+                    <Text style={[styles.kicker, { color: c.muted, marginTop: 6 }]}>{enCours.equipement.code}</Text>
+                  ) : null}
+                  <View style={styles.cardLieu}>
+                    <LieuBloc
+                      compact
+                      batiment={enCours.batiment ?? enCours.equipement?.batiment}
+                      etage={enCours.etage ?? enCours.equipement?.etage}
+                      precision={enCours.lieu ?? enCours.equipement?.local}
+                      coord={positionDe(enCours)}
+                      signalementId={enCours.id}
+                    />
+                  </View>
+                  <View style={styles.cardBtns}>
+                    <Pressable onPress={() => ouvrir(enCours)} accessibilityRole="button" accessibilityLabel="Fiche du signalement">
+                      <Glass interactive style={styles.cardIcon}>
+                        <Text style={[styles.cardIconText, { color: c.text }]}>Fiche</Text>
+                      </Glass>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => router.push(`/cloture/${enCours.id}` as Href)}
+                      accessibilityRole="button"
+                      style={[styles.cardMain, { backgroundColor: c.accent }]}>
+                      <Text style={[styles.cardMainText, { color: c.onAccent }]}>Compte rendu</Text>
+                      <ArrowIcon size={16} color={c.onAccent} />
+                    </Pressable>
+                  </View>
+                </Glass>
+              ) : null}
+            </View>
+          }
+          ListEmptyComponent={
+            chargement ? null : (
+              <Glass style={styles.vide}>
+                <Text style={[styles.empty, { color: c.muted }]}>{VIDE[onglet]}</Text>
+              </Glass>
+            )
+          }
+          renderItem={({ item: s }) => (
+            <SignalementRow
+              s={s}
+              onPress={() => ouvrir(s)}
+              right={
+                onglet === 'afaire' ? (
+                  <Pressable
+                    onPress={() => prendre(s)}
+                    disabled={!!prise}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Prendre ${titreSignalement(s)}`}
+                    hitSlop={6}
+                    style={[styles.prendre, { backgroundColor: c.accent, opacity: prise && prise !== s.id ? 0.5 : 1 }]}>
+                    {prise === s.id ? (
+                      <ActivityIndicator size="small" color={c.onAccent} />
+                    ) : (
+                      <Text style={[styles.prendreText, { color: c.onAccent }]}>Prendre</Text>
+                    )}
+                  </Pressable>
+                ) : undefined
+              }
+            />
+          )}
+        />
       </SafeAreaView>
 
     </View>
   );
 }
+
+/** Espace de 8 px entre deux cartes. */
+const Espace = () => <View style={styles.espace} />;
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
@@ -226,6 +247,7 @@ const styles = StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardDot: { width: 8, height: 8, borderRadius: 4 },
   cardTitle: { marginTop: 10, fontFamily: fonts.title, fontSize: 34, lineHeight: 32, textTransform: 'uppercase' },
+  cardLieu: { marginTop: 12 },
   cardBtns: { marginTop: 14, flexDirection: 'row', gap: 8 },
   cardIcon: { height: 48, paddingHorizontal: 18, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   cardIconText: { fontFamily: fonts.bodySemiBold, fontSize: 15 },
@@ -239,7 +261,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardMainText: { fontFamily: fonts.bodyBold, fontSize: 15 },
-  list: { marginTop: 12, borderRadius: 28, paddingHorizontal: 16 },
+  entete: { paddingBottom: 16 },
+  vide: { borderRadius: 20 },
+  espace: { height: 8 },
   empty: { paddingVertical: 22, fontFamily: fonts.body, fontSize: 14, textAlign: 'center' },
   prendre: { height: 34, minWidth: 84, paddingHorizontal: 14, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   prendreText: { fontFamily: fonts.bodyBold, fontSize: 13 },

@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glass } from '@/components/faille/glass';
+import { LIEU_VIDE, LieuPicker, type LieuSaisi } from '@/components/faille/lieu-picker';
 import { ArrowIcon, CameraIcon, CategoryIcon, CloseIcon, ImageIcon } from '@/components/faille/icons';
 import { lireEquipement, listerEquipements } from '@/lib/equipements';
 import { homeFor } from '@/lib/routes';
@@ -41,13 +42,28 @@ export default function SignalerScreen() {
   const [cat, setCat] = useState<Categorie>('porte');
   const [grav, setGrav] = useState<Gravite>('moyen');
   const [note, setNote] = useState('');
-  const [lieu, setLieu] = useState('');
+  const [recherche, setRecherche] = useState('');
+  const [lieuSaisi, setLieuSaisi] = useState<LieuSaisi>(LIEU_VIDE);
+  const changerLieu = useCallback((p: Partial<LieuSaisi>) => setLieuSaisi((l) => ({ ...l, ...p })), []);
   const [equip, setEquip] = useState<EquipementCourt | null>(null);
   const [registre, setRegistre] = useState<EquipementCourt[]>([]);
   const [registreErreur, setRegistreErreur] = useState<string | null>(null);
   const [parcourir, setParcourir] = useState(false);
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+
+  function rattacher(e: EquipementCourt) {
+    setEquip(e);
+    setParcourir(false);
+    setRecherche('');
+    setLieuSaisi((l) => ({
+      batiment: e.batiment ?? l.batiment,
+      etage: e.etage ?? l.etage,
+      precision: e.local ?? l.precision,
+      coord: e.latitude != null && e.longitude != null ? { latitude: e.latitude, longitude: e.longitude } : l.coord,
+      precision_m: e.latitude != null ? null : l.precision_m,
+    }));
+  }
 
   // Ouvert depuis une fiche matériel : on le rattache et on reprend sa catégorie.
   useEffect(() => {
@@ -56,7 +72,10 @@ export default function SignalerScreen() {
     lireEquipement(equipementId)
       .then((e) => {
         if (!alive || !e) return;
-        setEquip({ id: e.id, code: e.code, nom: e.nom, batiment: e.batiment, local: e.local });
+        rattacher({
+          id: e.id, code: e.code, nom: e.nom, batiment: e.batiment, local: e.local,
+          etage: e.etage, latitude: e.latitude, longitude: e.longitude,
+        });
         setCat(e.categorie);
       })
       .catch(() => {});
@@ -69,18 +88,24 @@ export default function SignalerScreen() {
   useEffect(() => {
     listerEquipements()
       .then((l) =>
-        setRegistre(l.map((e) => ({ id: e.id, code: e.code, nom: e.nom, batiment: e.batiment, local: e.local }))),
+        setRegistre(
+          l.map((e) => ({
+            id: e.id, code: e.code, nom: e.nom, batiment: e.batiment, local: e.local,
+            etage: e.etage, latitude: e.latitude, longitude: e.longitude,
+          })),
+        ),
       )
       .catch((e) => setRegistreErreur(e instanceof Error ? e.message : 'Registre indisponible'));
   }, []);
 
   if (!session) return <Redirect href={'/' as Href} />;
 
-  const valide = !!equip || lieu.trim().length >= 2;
+  const etageManquant = !equip && !lieuSaisi.etage;
+  const valide = !!equip || (!!lieuSaisi.etage && (!!lieuSaisi.coord || !!lieuSaisi.batiment));
 
   // Minuscules sans accents.
   const simple = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const q = simple(lieu.trim());
+  const q = simple(recherche.trim());
   const suggestions =
     equip || (!q && !parcourir)
       ? []
@@ -119,7 +144,12 @@ export default function SignalerScreen() {
         categorie: cat,
         gravite: grav,
         note,
-        lieu: equip ? undefined : lieu,
+        lieu: lieuSaisi.precision,
+        batiment: lieuSaisi.batiment,
+        etage: lieuSaisi.etage,
+        latitude: lieuSaisi.coord?.latitude ?? null,
+        longitude: lieuSaisi.coord?.longitude ?? null,
+        precision_m: lieuSaisi.precision_m,
         equipement_id: equip?.id ?? null,
         photoUri: photo,
       });
@@ -160,7 +190,7 @@ export default function SignalerScreen() {
           <View style={[styles.sheet, { backgroundColor: c.bg }]}>
             <Text style={[styles.title, { color: c.text }]}>Signaler</Text>
 
-            {/* Lieu ou matériel */}
+            {/* Matériel concerné */}
             <Glass style={styles.field}>
               {equip ? (
                 <View style={styles.equip}>
@@ -179,9 +209,9 @@ export default function SignalerScreen() {
               ) : (
                 <View style={styles.lieuRow}>
                   <TextInput
-                    value={lieu}
-                    onChangeText={setLieu}
-                    placeholder="Lieu ou matériel"
+                    value={recherche}
+                    onChangeText={setRecherche}
+                    placeholder="Matériel concerné (facultatif)"
                     placeholderTextColor={c.muted}
                     style={[styles.input, styles.flex, { color: c.text }]}
                     autoCapitalize="sentences"
@@ -202,10 +232,7 @@ export default function SignalerScreen() {
                 {suggestions.map((s, i) => (
                   <Pressable
                     key={s.id}
-                    onPress={() => {
-                      setEquip(s);
-                      setParcourir(false);
-                    }}
+                    onPress={() => rattacher(s)}
                     accessibilityRole="button"
                     style={[styles.suggestion, i > 0 && { borderTopWidth: 1, borderTopColor: c.line }]}>
                     <Text style={[styles.code, { color: c.accent }]}>{s.code}</Text>
@@ -225,6 +252,13 @@ export default function SignalerScreen() {
             {registreErreur ? (
               <Text style={[styles.aide, { color: c.muted }]}>Registre indisponible : {registreErreur}</Text>
             ) : null}
+
+            <LieuPicker
+              value={lieuSaisi}
+              onChange={changerLieu}
+              gps={!(equip?.latitude != null)}
+              etageRequis={!equip}
+            />
 
             {/* Catégorie */}
             <View style={styles.grid}>
@@ -308,6 +342,12 @@ export default function SignalerScreen() {
               />
             </Glass>
 
+            {etageManquant ? (
+              <Text style={[styles.aide, { color: c.text }]}>
+                <Text style={{ color: c.signal }}>■ </Text>
+                Choisis l&apos;étage pour que le technicien sache où aller.
+              </Text>
+            ) : null}
             {erreur ? (
               <Text style={[styles.erreur, { color: c.text }]} accessibilityLiveRegion="polite">
                 <Text style={{ color: c.signal }}>■ </Text>

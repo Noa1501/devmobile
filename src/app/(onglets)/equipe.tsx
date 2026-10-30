@@ -1,3 +1,4 @@
+import { FlashList } from '@shopify/flash-list';
 import { Redirect, router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
@@ -95,96 +96,103 @@ export default function EquipeScreen() {
       <View style={[StyleSheet.absoluteFill, { backgroundColor: c.veil }]} />
 
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: NAV_BAR_ESPACE + insets.bottom }]}
-          refreshControl={<RefreshControl refreshing={chargement} onRefresh={charger} tintColor={c.text} />}>
-          <View style={styles.actions}>
-            <Pressable onPress={() => setConfirm('switch')} accessibilityRole="button">
-              <Glass interactive style={styles.pill}>
-                <Text style={[styles.pillText, { color: c.muted }]}>Changer de compte</Text>
-              </Glass>
-            </Pressable>
-            <Pressable onPress={() => setConfirm('logout')} accessibilityRole="button">
-              <Glass interactive style={styles.pill}>
-                <Text style={[styles.pillText, { color: c.text }]}>Se déconnecter</Text>
-              </Glass>
-            </Pressable>
-          </View>
-          <Text style={[styles.kicker, styles.sous, { color: c.muted }]} numberOfLines={1}>
-            Administrateur · Site Nord
-          </Text>
-
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: c.text }]}>Équipe</Text>
-            <Pressable
-              onPress={() => router.push('/ajout-personne' as Href)}
-              accessibilityRole="button"
-              accessibilityLabel="Ajouter une personne"
-              style={[styles.plus, { backgroundColor: c.accent }]}>
-              <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={c.onAccent} strokeWidth={2.4} strokeLinecap="round">
-                <Path d="M12 5v14M5 12h14" />
-              </Svg>
-            </Pressable>
-          </View>
-
-          <Glass style={styles.search}>
-            <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={c.muted} strokeWidth={2} strokeLinecap="round">
-              <Circle cx={11} cy={11} r={7} />
-              <Path d="m20 20-4-4" />
-            </Svg>
-            <TextInput
-              value={recherche}
-              onChangeText={setRecherche}
-              placeholder="Nom ou email"
-              placeholderTextColor={c.muted}
-              autoCapitalize="none"
-              autoCorrect={false}
-              accessibilityLabel="Rechercher"
-              style={[styles.searchInput, { color: c.text }]}
-            />
-          </Glass>
-
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            {FILTRES.map((f) => {
-              const on = f.k === filtre;
-              const n = membres.filter((m) => f.k === 'all' || m.role === f.k).length;
-              return (
-                <Pressable
-                  key={f.k}
-                  onPress={() => setFiltre(f.k)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}>
-                  <Glass style={[styles.chip, on && { backgroundColor: c.accent }]}>
-                    <Text style={[styles.chipText, { color: on ? c.onAccent : c.text }]}>
-                      {f.label} <Text style={styles.chipCount}>{n}</Text>
-                    </Text>
+        <FlashList
+          data={visibles}
+          keyExtractor={(m) => m.id}
+          contentContainerStyle={{ ...styles.scroll, paddingBottom: NAV_BAR_ESPACE + insets.bottom }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          refreshControl={<RefreshControl refreshing={chargement} onRefresh={charger} tintColor={c.text} />}
+          ItemSeparatorComponent={Espace}
+          ListHeaderComponent={
+            <View style={styles.entete}>
+              <View style={styles.actions}>
+                <Pressable onPress={() => setConfirm('switch')} accessibilityRole="button">
+                  <Glass interactive style={styles.pill}>
+                    <Text style={[styles.pillText, { color: c.muted }]}>Changer de compte</Text>
                   </Glass>
                 </Pressable>
-              );
-            })}
-          </ScrollView>
+                <Pressable onPress={() => setConfirm('logout')} accessibilityRole="button">
+                  <Glass interactive style={styles.pill}>
+                    <Text style={[styles.pillText, { color: c.text }]}>Se déconnecter</Text>
+                  </Glass>
+                </Pressable>
+              </View>
+              <Text style={[styles.kicker, styles.sous, { color: c.muted }]} numberOfLines={1}>
+                Administrateur · Site Nord
+              </Text>
 
-          {erreur ? (
-            <Text style={[styles.erreur, { color: c.text }]}>
-              <Text style={{ color: c.signal }}>■ </Text>
-              {erreur}
-            </Text>
-          ) : null}
+              <View style={styles.header}>
+                <Text style={[styles.title, { color: c.text }]}>Équipe</Text>
+                <Pressable
+                  onPress={() => router.push('/ajout-personne' as Href)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ajouter une personne"
+                  style={[styles.plus, { backgroundColor: c.accent }]}>
+                  <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={c.onAccent} strokeWidth={2.4} strokeLinecap="round">
+                    <Path d="M12 5v14M5 12h14" />
+                  </Svg>
+                </Pressable>
+              </View>
 
-          <Glass style={styles.list}>
-            {visibles.length === 0 && !chargement ? (
-              <Text style={[styles.empty, { color: c.muted }]}>Personne ne correspond.</Text>
-            ) : null}
-            {visibles.map((m, i) => (
-              <Pressable
-                key={m.id}
-                onPress={() => ouvrirActions(m)}
-                accessibilityRole="button"
-                style={[
-                  styles.row,
-                  i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: c.line },
-                  !m.actif && { opacity: 0.55 },
-                ]}>
+              <Glass style={styles.search}>
+                <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={c.muted} strokeWidth={2} strokeLinecap="round">
+                  <Circle cx={11} cy={11} r={7} />
+                  <Path d="m20 20-4-4" />
+                </Svg>
+                <TextInput
+                  value={recherche}
+                  onChangeText={setRecherche}
+                  placeholder="Nom ou email"
+                  placeholderTextColor={c.muted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  accessibilityLabel="Rechercher"
+                  style={[styles.searchInput, { color: c.text }]}
+                />
+              </Glass>
+
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                {FILTRES.map((f) => {
+                  const on = f.k === filtre;
+                  const n = membres.filter((m) => f.k === 'all' || m.role === f.k).length;
+                  return (
+                    <Pressable
+                      key={f.k}
+                      onPress={() => setFiltre(f.k)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}>
+                      <Glass style={[styles.chip, on && { backgroundColor: c.accent }]}>
+                        <Text style={[styles.chipText, { color: on ? c.onAccent : c.text }]}>
+                          {f.label} <Text style={styles.chipCount}>{n}</Text>
+                        </Text>
+                      </Glass>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+
+              {erreur ? (
+                <Text style={[styles.erreur, { color: c.text }]}>
+                  <Text style={{ color: c.signal }}>■ </Text>
+                  {erreur}
+                </Text>
+              ) : null}
+            </View>
+          }
+          ListEmptyComponent={
+            chargement ? null : (
+              <Glass style={styles.vide}>
+                <Text style={[styles.empty, { color: c.muted }]}>Personne ne correspond.</Text>
+              </Glass>
+            )
+          }
+          renderItem={({ item: m }) => (
+            <Pressable
+              onPress={() => ouvrirActions(m)}
+              accessibilityRole="button"
+              accessibilityLabel={`${m.nom}, ${ROLE_LABEL[m.role]}${m.actif ? '' : ', désactivé'}`}>
+              <Glass interactive style={[styles.row, !m.actif && { opacity: 0.55 }]}>
                 <View
                   style={[
                     styles.avatar,
@@ -199,10 +207,10 @@ export default function EquipeScreen() {
                   </Text>
                 </View>
                 <Text style={[styles.role, roleStyle(m.role)]}>{ROLE_LABEL[m.role]}</Text>
-              </Pressable>
-            ))}
-          </Glass>
-        </ScrollView>
+              </Glass>
+            </Pressable>
+          )}
+        />
       </SafeAreaView>
 
       <ConfirmCompte action={confirm} onClose={() => setConfirm(null)} />
@@ -210,6 +218,9 @@ export default function EquipeScreen() {
     </View>
   );
 }
+
+/** Espace de 8 px entre deux cartes. */
+const Espace = () => <View style={styles.espace} />;
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
@@ -239,9 +250,11 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: fonts.bodySemiBold, fontSize: 14 },
   chipCount: { fontFamily: fonts.mono, fontSize: 12 },
   erreur: { marginTop: 12, fontFamily: fonts.bodyMedium, fontSize: 14 },
-  list: { marginTop: 12, borderRadius: 28, paddingHorizontal: 16 },
+  entete: { paddingBottom: 16 },
+  vide: { borderRadius: 20 },
+  espace: { height: 8 },
   empty: { paddingVertical: 20, fontFamily: fonts.body, fontSize: 14, textAlign: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 20 },
   avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontFamily: fonts.stencil, fontSize: 20 },
   nom: { fontFamily: fonts.bodySemiBold, fontSize: 16 },

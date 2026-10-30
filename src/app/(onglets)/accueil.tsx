@@ -1,6 +1,7 @@
 import { Redirect, router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CompteButton } from '@/components/faille/compte-button';
@@ -74,70 +75,79 @@ export default function AccueilScreen() {
       <View style={[StyleSheet.absoluteFill, { backgroundColor: c.veil }]} />
 
       <SafeAreaView style={styles.flex} edges={['top']}>
-        <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: NAV_BAR_ESPACE + insets.bottom }]}
+        <FlashList
+          data={visibles}
+          keyExtractor={(s) => s.id}
+          extraData={onglet}
+          contentContainerStyle={{ ...styles.scroll, paddingBottom: NAV_BAR_ESPACE + insets.bottom }}
           refreshControl={
             <RefreshControl refreshing={chargement} onRefresh={() => charger()} tintColor={c.text} />
-          }>
-          {/* Compte */}
-          <View style={styles.topRow}>
-            <CompteButton />
-          </View>
+          }
+          ItemSeparatorComponent={Espace}
+          ListHeaderComponent={
+            <View style={styles.entete}>
+              {/* Compte */}
+              <View style={styles.topRow}>
+                <CompteButton />
+              </View>
 
-          <Text style={[styles.title, { color: c.text }]}>Signalements</Text>
+              <Text style={[styles.title, { color: c.text }]}>Signalements</Text>
 
-          {/* Onglets */}
-          <View style={[styles.tabs, { borderBottomColor: c.line }]} accessibilityRole="tablist">
-            {ONGLETS.map((o) => {
-              const on = o.k === onglet;
-              return (
-                <Pressable
-                  key={o.k}
-                  onPress={() => setOnglet(o.k)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
-                  style={[styles.tab, { borderBottomColor: on ? c.accent : 'transparent' }]}>
-                  <Text style={[styles.tabN, { color: on ? c.text : c.muted }]}>{parOnglet[o.k].length}</Text>
-                  <Text style={[styles.kicker, { color: on ? c.text : c.muted, marginTop: 6 }]}>{o.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+              {/* Onglets */}
+              <View style={[styles.tabs, { borderBottomColor: c.line }]} accessibilityRole="tablist">
+                {ONGLETS.map((o) => {
+                  const on = o.k === onglet;
+                  return (
+                    <Pressable
+                      key={o.k}
+                      onPress={() => setOnglet(o.k)}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      style={[styles.tab, { borderBottomColor: on ? c.accent : 'transparent' }]}>
+                      <Text style={[styles.tabN, { color: on ? c.text : c.muted }]}>{parOnglet[o.k].length}</Text>
+                      <Text style={[styles.kicker, { color: on ? c.text : c.muted, marginTop: 6 }]}>{o.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
 
-          {erreur ? (
-            <Text style={[styles.erreur, { color: c.text }]}>
-              <Text style={{ color: c.signal }}>■ </Text>
-              {erreur}
-            </Text>
-          ) : null}
-
-          {/* Liste */}
-          <Glass style={styles.list}>
-            {!chargement && visibles.length === 0 ? (
-              <Text style={[styles.empty, { color: c.muted }]}>{VIDE[onglet]}</Text>
-            ) : null}
-            {visibles.map((s, i) => (
-              <SignalementRow
-                key={s.id}
-                s={s}
-                first={i === 0}
-                onPress={() => router.push(`/signalement/${s.id}` as Href)}
-                extra={
-                  onglet === 'miens' && s.statut === 'pris'
-                    ? 'pris en charge'
-                    : onglet === 'miens' && s.statut === 'resolu'
-                      ? 'résolu'
-                      : undefined
-                }
-              />
-            ))}
-          </Glass>
-        </ScrollView>
+              {erreur ? (
+                <Text style={[styles.erreur, { color: c.text }]}>
+                  <Text style={{ color: c.signal }}>■ </Text>
+                  {erreur}
+                </Text>
+              ) : null}
+            </View>
+          }
+          ListEmptyComponent={
+            chargement ? null : (
+              <Glass style={styles.vide}>
+                <Text style={[styles.empty, { color: c.muted }]}>{VIDE[onglet]}</Text>
+              </Glass>
+            )
+          }
+          renderItem={({ item: s }) => (
+            <SignalementRow
+              s={s}
+              onPress={() => router.push(`/signalement/${s.id}` as Href)}
+              extra={
+                onglet === 'miens' && s.statut === 'pris'
+                  ? 'pris en charge'
+                  : onglet === 'miens' && s.statut === 'resolu'
+                    ? 'résolu'
+                    : undefined
+              }
+            />
+          )}
+        />
       </SafeAreaView>
 
     </View>
   );
 }
+
+/** Espace de 8 px entre deux cartes. */
+const Espace = () => <View style={styles.espace} />;
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
@@ -150,6 +160,8 @@ const styles = StyleSheet.create({
   tabN: { fontFamily: fonts.stencil, fontSize: 44, lineHeight: 42 },
   kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
   erreur: { marginTop: 12, fontFamily: fonts.bodyMedium, fontSize: 14 },
-  list: { marginTop: 16, borderRadius: 28, paddingHorizontal: 16 },
+  entete: { paddingBottom: 16 },
+  vide: { borderRadius: 20 },
+  espace: { height: 8 },
   empty: { paddingVertical: 22, fontFamily: fonts.body, fontSize: 14, textAlign: 'center' },
 });

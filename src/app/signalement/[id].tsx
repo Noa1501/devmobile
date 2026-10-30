@@ -6,6 +6,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg';
 
 import { Glass } from '@/components/faille/glass';
+import { LieuBloc } from '@/components/faille/lieu-bloc';
 import { CategoryIcon } from '@/components/faille/icons';
 import { titreSignalement } from '@/components/faille/signalement-row';
 import { SiteMap } from '@/components/faille/site-map';
@@ -15,9 +16,9 @@ import {
   confirmerSignalement,
   ecouterSignalements,
   GRAVITES,
-  lieuAffiche,
   lireSignalement,
   numeroAffiche,
+  positionDe,
   prendreSignalement,
   urlPhoto,
   type Signalement,
@@ -167,7 +168,6 @@ export default function SignalementScreen() {
   const lignes: { label: string; valeur: string; icone?: boolean; fort?: boolean }[] = [
     { label: 'Catégorie', valeur: cat?.label ?? s.categorie, icone: true },
     { label: 'Gravité', valeur: grav?.label ?? s.gravite, fort: s.gravite === 'urgent' },
-    { label: 'Lieu', valeur: lieuAffiche(s) || '—' },
     { label: 'Signalé', valeur: `${nom(s.auteur_id)} · ${quand(s.created_at)}` },
     { label: 'Pris en charge', valeur: s.pris_le ? `${nom(s.technicien_id)} · ${quand(s.pris_le)}` : '—' },
     { label: 'Résolu', valeur: quand(s.resolu_le) ?? '—' },
@@ -207,6 +207,16 @@ export default function SignalementScreen() {
               </Text>
             </Glass>
           ) : null}
+
+          <View style={styles.lieu}>
+            <LieuBloc
+              batiment={s.batiment ?? s.equipement?.batiment}
+              etage={s.etage ?? s.equipement?.etage}
+              precision={s.lieu ?? s.equipement?.local}
+              coord={positionDe(s)}
+              signalementId={s.id}
+            />
+          </View>
 
           <Glass style={styles.infos}>
             {lignes.map((l, i) => (
@@ -288,6 +298,7 @@ const styles = StyleSheet.create({
   },
   code: { fontFamily: fonts.mono, fontSize: 13 },
   equipNom: { maxWidth: 200, fontFamily: fonts.bodyMedium, fontSize: 14 },
+  lieu: { marginTop: 16 },
   infos: { marginTop: 18, borderRadius: 26, paddingHorizontal: 16 },
   ligne: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 13 },
   valeur: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },

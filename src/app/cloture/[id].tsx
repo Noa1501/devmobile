@@ -15,6 +15,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Glass } from '@/components/faille/glass';
+import { LieuBloc } from '@/components/faille/lieu-bloc';
 import { FaceIdIcon, FingerprintIcon } from '@/components/faille/icons';
 import { Sheet, SheetButton, SheetKicker, SheetText, SheetTitle } from '@/components/faille/sheet';
 import { titreSignalement } from '@/components/faille/signalement-row';
@@ -26,6 +27,7 @@ import {
   cloturer,
   lireSignalement,
   numeroAffiche,
+  positionDe,
   urlPhoto,
   type Action,
   type Piece,
@@ -233,6 +235,17 @@ export default function ClotureScreen() {
               </Glass>
             ) : null}
 
+            <View style={styles.lieu}>
+              <LieuBloc
+                compact
+                batiment={s.batiment ?? s.equipement?.batiment}
+                etage={s.etage ?? s.equipement?.etage}
+                precision={s.lieu ?? s.equipement?.local}
+                coord={positionDe(s)}
+                signalementId={s.id}
+              />
+            </View>
+
             {/* Rappel du signalement */}
             <View style={styles.rappel}>
               {photo ? <Image source={{ uri: photo }} style={styles.vignette} contentFit="cover" /> : null}
@@ -413,6 +426,7 @@ const styles = StyleSheet.create({
   },
   code: { fontFamily: fonts.mono, fontSize: 13 },
   equipNom: { maxWidth: 200, fontFamily: fonts.bodyMedium, fontSize: 14 },
+  lieu: { marginTop: 16 },
   rappel: { marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 12 },
   vignette: { width: 52, height: 52, borderRadius: 16 },
   rappelNote: { fontFamily: fonts.bodyMedium, fontSize: 16 },

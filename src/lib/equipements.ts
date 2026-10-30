@@ -19,6 +19,9 @@ export type Equipement = {
   pos_x: number | null;
   pos_y: number | null;
   pose_le: string | null;
+  etage: string | null;
+  latitude: number | null;
+  longitude: number | null;
   etat: Etat;
   photo_path: string | null;
   created_at: string;
@@ -169,6 +172,9 @@ export type NouvelEquipement = {
   local?: string;
   /** 'AAAA-MM-01' */
   pose_le?: string | null;
+  etage?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   photoUri?: string | null;
 };
 
@@ -183,6 +189,9 @@ export async function creerEquipement(n: NouvelEquipement): Promise<Equipement> 
       batiment: n.batiment?.trim() || null,
       local: n.local?.trim() || null,
       pose_le: n.pose_le ?? null,
+      etage: n.etage ?? null,
+      latitude: n.latitude ?? null,
+      longitude: n.longitude ?? null,
       photo_path,
     })
     .select('*, interventions(signe_le)')

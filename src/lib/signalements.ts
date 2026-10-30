@@ -1,5 +1,6 @@
 import { File } from 'expo-file-system';
 
+import { lieuTexte, type Coord } from './lieu';
 import { supabase } from './supabase';
 
 // ── Valeurs possibles (identiques aux contraintes SQL) ──
@@ -29,6 +30,9 @@ export type EquipementCourt = {
   nom: string;
   batiment: string | null;
   local: string | null;
+  etage?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export type Signalement = {
@@ -38,8 +42,11 @@ export type Signalement = {
   gravite: Gravite;
   note: string | null;
   lieu: string | null;
-  pos_x: number | null;
-  pos_y: number | null;
+  batiment: string | null;
+  etage: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  precision_m: number | null;
   photo_path: string | null;
   statut: Statut;
   auteur_id: string;
@@ -51,7 +58,8 @@ export type Signalement = {
   confirmations: { count: number }[];
 };
 
-const COLONNES = '*, equipement:equipements(id, code, nom, batiment, local), confirmations(count)';
+const COLONNES =
+  '*, equipement:equipements(id, code, nom, batiment, local, etage, latitude, longitude), confirmations(count)';
 
 // ── Affichage ──
 export function numeroAffiche(n: number) {
@@ -68,11 +76,23 @@ export function depuis(iso: string) {
   return j === 1 ? 'hier' : `${j} j`;
 }
 
-/** Lieu lisible : équipement (bâtiment · local) sinon le lieu saisi. */
-export function lieuAffiche(s: Pick<Signalement, 'equipement' | 'lieu'>) {
+/** « Parc Disneyland · 2e · Salle 104 » : le signalement d'abord, sinon son matériel. */
+export function lieuAffiche(s: Pick<Signalement, 'equipement' | 'lieu' | 'batiment' | 'etage'>) {
   const e = s.equipement;
-  if (e) return [e.batiment, e.local].filter(Boolean).join(' · ') || e.nom;
-  return s.lieu ?? '';
+  const texte = lieuTexte({
+    batiment: s.batiment ?? e?.batiment,
+    etage: s.etage ?? e?.etage,
+    precision: s.lieu ?? e?.local,
+  });
+  return texte || e?.nom || '';
+}
+
+/** Position GPS du signalement, sinon celle de son matériel. */
+export function positionDe(s: Pick<Signalement, 'latitude' | 'longitude' | 'equipement'>): Coord | null {
+  if (s.latitude != null && s.longitude != null) return { latitude: s.latitude, longitude: s.longitude };
+  const e = s.equipement;
+  if (e?.latitude != null && e?.longitude != null) return { latitude: e.latitude, longitude: e.longitude };
+  return null;
 }
 
 function erreur(e: { message: string } | null) {
@@ -141,8 +161,11 @@ export type NouveauSignalement = {
   note?: string;
   lieu?: string;
   equipement_id?: string | null;
-  pos_x?: number | null;
-  pos_y?: number | null;
+  batiment?: string | null;
+  etage?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  precision_m?: number | null;
   photoUri?: string | null;
 };
 
@@ -157,8 +180,11 @@ export async function creerSignalement(n: NouveauSignalement): Promise<Signaleme
       note: n.note?.trim() || null,
       lieu: n.lieu?.trim() || null,
       equipement_id: n.equipement_id ?? null,
-      pos_x: n.pos_x ?? null,
-      pos_y: n.pos_y ?? null,
+      batiment: n.batiment ?? null,
+      etage: n.etage ?? null,
+      latitude: n.latitude ?? null,
+      longitude: n.longitude ?? null,
+      precision_m: n.precision_m != null ? Math.round(n.precision_m) : null,
       photo_path,
       auteur_id: u.user?.id,
     })
