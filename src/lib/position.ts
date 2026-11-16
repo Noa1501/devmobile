@@ -1,7 +1,8 @@
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
-import { SITE, type Coord } from './lieu';
+import type { Coord } from './lieu';
 
 export type Position = Coord & { precision: number | null };
 
@@ -17,22 +18,33 @@ function versPosition(p: Location.LocationObject): Position {
   return { latitude: p.coords.latitude, longitude: p.coords.longitude, precision: p.coords.accuracy ?? null };
 }
 
-/** Mode test : EXPO_PUBLIC_POSITION_SIMULEE=true → on fait comme si on était dans le parc. */
-const SIMULEE = process.env.EXPO_PUBLIC_POSITION_SIMULEE === 'true';
-
-function positionSimulee(): Position {
-  const { latitude, longitude } = SITE.region;
-  // Un point au hasard dans un rayon d'environ 300 m autour du centre du parc.
-  return {
-    latitude: latitude + (Math.random() - 0.5) * 0.005,
-    longitude: longitude + (Math.random() - 0.5) * 0.007,
-    precision: 15,
-  };
-}
-
 /** Rejette après `ms` millisecondes (pour ne jamais rester bloqué sur le GPS). */
 function avecDelai<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error('delai')), ms))]);
+}
+
+export const MSG_AUTORISATION =
+  'Autorise la position pour l’app : Réglages → Applications → Signalement GMAO → Autorisations → Position.';
+
+/**
+ * Android : si la localisation du téléphone est coupée, affiche la fenêtre système « Activer ? ».
+ * Si elle est déjà allumée, ne fait rien. Ne bloque jamais (le contrôle Android peut se tromper).
+ */
+export async function activerLocalisation(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  try {
+    await Location.enableNetworkProviderAsync();
+  } catch {
+    // refusé ou indisponible : on tente quand même le GPS
+  }
+}
+
+/** Message d'échec lisible : localisation coupée, ou simplement pas de signal. */
+export async function messageEchec(): Promise<string> {
+  const allumee = await Location.hasServicesEnabledAsync().catch(() => true);
+  return allumee
+    ? 'Position introuvable : sors près d’une fenêtre ou place l’épingle à la main.'
+    : 'Allume « Position » dans les réglages rapides du téléphone, puis réessaie.';
 }
 
 /**
@@ -40,9 +52,8 @@ function avecDelai<T>(p: Promise<T>, ms: number): Promise<T> {
  * Rapide d'abord (Wi-Fi / antennes), puis GPS précis si on l'obtient en moins de 15 s.
  */
 export async function positionActuelle(): Promise<Position> {
-  if (SIMULEE) return positionSimulee();
-  if (!(await autoriserPosition())) throw new Error('Autorise la localisation dans les réglages du téléphone.');
-  if (!(await Location.hasServicesEnabledAsync())) throw new Error('Active la localisation (GPS) du téléphone.');
+  if (!(await autoriserPosition())) throw new Error(MSG_AUTORISATION);
+  await activerLocalisation();
 
   const rapide = await avecDelai(
     Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
@@ -55,7 +66,7 @@ export async function positionActuelle(): Promise<Position> {
     );
   } catch {
     if (rapide) return versPosition(rapide);
-    throw new Error('Position introuvable : sors près d’une fenêtre ou place l’épingle à la main.');
+    throw new Error(await messageEchec());
   }
 }
 
@@ -82,10 +93,6 @@ export function usePosition(actif = true) {
     setChargement(true);
     setErreur(null);
     try {
-      if (SIMULEE) {
-        setPosition(positionSimulee());
-        return;
-      }
       if (await autoriserPosition()) {
         const vite = await dernierePosition();
         if (vite) setPosition((p) => p ?? vite);

@@ -7,6 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Glass } from '@/components/faille/glass';
 import { CategoryIcon, FingerprintIcon } from '@/components/faille/icons';
+import { LieuBloc } from '@/components/faille/lieu-bloc';
 import { SiteMap } from '@/components/faille/site-map';
 import {
   ACTION_LABEL,
@@ -18,6 +19,7 @@ import {
   type Historique,
 } from '@/lib/equipements';
 import { CATEGORIES, chargerAnnuaire, urlPhoto } from '@/lib/signalements';
+import { useAuth } from '@/providers/auth';
 import { fonts, useFaille } from '@/theme/faille';
 
 const PHOTO_H = 300;
@@ -43,6 +45,8 @@ export default function MaterielScreen() {
   const { c } = useFaille();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { profile } = useAuth();
+  const peutModifier = profile?.role === 'technicien' || profile?.role === 'admin';
 
   const [e, setE] = useState<Equipement | null | undefined>(undefined);
   const [h, setH] = useState<Historique | null>(null);
@@ -111,7 +115,8 @@ export default function MaterielScreen() {
     );
   }
 
-  const lieu = [e.batiment, e.local].filter(Boolean).join(' · ');
+  const coord = e.latitude != null && e.longitude != null ? { latitude: e.latitude, longitude: e.longitude } : null;
+  const lieuIncomplet = !e.etage || !coord;
   const anomalies = h?.anomalies ?? 0;
   const ouvert = h?.evenements.find((v) => v.type === 'signalement' && v.statut !== 'resolu');
   const nom = (uid: string) => noms.get(uid) ?? '—';
@@ -178,7 +183,6 @@ export default function MaterielScreen() {
           <View style={styles.titreRow}>
             <View style={styles.flex}>
               <Text style={[styles.title, { color: c.text }]}>{e.nom}</Text>
-              {lieu ? <Text style={[styles.kicker, { color: c.muted, marginTop: 6 }]}>{lieu}</Text> : null}
             </View>
             <View
               style={[
@@ -188,6 +192,16 @@ export default function MaterielScreen() {
               <Text style={[styles.badgeText, { color: badge.fg }]}>{badge.texte}</Text>
             </View>
           </View>
+
+          <View style={styles.lieu}>
+            <LieuBloc batiment={e.batiment} etage={e.etage} precision={e.local} coord={coord} />
+          </View>
+          {lieuIncomplet && peutModifier ? (
+            <Text style={[styles.rappel, { color: c.text }]}>
+              <Text style={{ color: c.signal }}>■ </Text>
+              Ajoute l&apos;étage et la position avec « Modifier ».
+            </Text>
+          ) : null}
 
           {/* Chiffres clés */}
           <View style={[styles.stats, { borderColor: c.line }]}>
@@ -250,6 +264,17 @@ export default function MaterielScreen() {
       </ScrollView>
 
       {boutonRetour}
+      {peutModifier ? (
+        <Pressable
+          onPress={() => router.push(`/materiel/modifier/${e.id}` as Href)}
+          accessibilityRole="button"
+          accessibilityLabel="Modifier le matériel"
+          style={[styles.modifier, { top: insets.top + 8 }]}>
+          <Glass solide interactive style={styles.modifierBtn}>
+            <Text style={[styles.modifierText, { color: c.text }]}>✎ Modifier</Text>
+          </Glass>
+        </Pressable>
+      ) : null}
 
       {/* Actions */}
       <Glass style={[styles.bottomBar, { bottom: insets.bottom + 16 }]}>
@@ -295,6 +320,11 @@ const styles = StyleSheet.create({
   kicker: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3 },
   badge: { marginTop: 4, height: 28, paddingHorizontal: 12, borderRadius: 14, justifyContent: 'center' },
   badgeText: { fontFamily: fonts.bodyBold, fontSize: 13 },
+  lieu: { marginTop: 16 },
+  rappel: { marginTop: 10, fontFamily: fonts.bodyMedium, fontSize: 14 },
+  modifier: { position: 'absolute', right: 16 },
+  modifierBtn: { height: 46, paddingHorizontal: 16, borderRadius: 23, justifyContent: 'center' },
+  modifierText: { fontFamily: fonts.bodySemiBold, fontSize: 15 },
   stats: { marginTop: 18, paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, flexDirection: 'row' },
   stat: { flex: 1 },
   statN: { fontFamily: fonts.stencil, fontSize: 30, lineHeight: 32 },

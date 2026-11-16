@@ -8,7 +8,7 @@ import { CompteButton } from '@/components/faille/compte-button';
 import { Glass } from '@/components/faille/glass';
 import { NAV_BAR_ESPACE } from '@/components/faille/nav-bar';
 import { titreSignalement } from '@/components/faille/signalement-row';
-import { etageLabel, ouvrirItineraire, SITE } from '@/lib/lieu';
+import { etageLabel, REGION_DEFAUT, zoomSur, type Coord } from '@/lib/lieu';
 import { autoriserPosition, positionActuelle } from '@/lib/position';
 import {
   CATEGORIES,
@@ -69,9 +69,17 @@ export default function CarteScreen() {
   );
   useEffect(() => ecouterSignalements(charger), [charger]);
 
-  // Permission de localisation (pour le point bleu « moi »).
+  // Ta position réelle : point bleu + cadrage de départ.
+  const [ici, setIci] = useState<Coord | null>(null);
   useEffect(() => {
-    autoriserPosition().then(setLocalise).catch(() => {});
+    autoriserPosition()
+      .then(async (ok) => {
+        setLocalise(ok);
+        if (!ok) return;
+        const p = await positionActuelle();
+        setIci({ latitude: p.latitude, longitude: p.longitude });
+      })
+      .catch(() => {});
   }, []);
 
   // Non résolus, avec la position du signalement ou de son matériel.
@@ -92,11 +100,11 @@ export default function CarteScreen() {
   const visibles = placables.filter(({ s }) => estVisible(s));
   const choisi = visibles.find(({ s }) => s.id === sel) ?? null;
 
-  // Cadre la carte sur les épingles visibles : à l'ouverture et à chaque changement de filtre.
-  const cadrer = useCallback((points: { latitude: number; longitude: number }[]) => {
+  // Cadre la carte sur les épingles visibles + toi.
+  const cadrer = useCallback((points: Coord[]) => {
     if (points.length === 0) return;
     if (points.length === 1) {
-      carte.current?.animateToRegion({ ...points[0], latitudeDelta: 0.003, longitudeDelta: 0.003 }, 500);
+      carte.current?.animateToRegion(zoomSur(points[0]), 500);
       return;
     }
     carte.current?.fitToCoordinates(points, {
@@ -104,14 +112,19 @@ export default function CarteScreen() {
       animated: true,
     });
   }, []);
+  const pointsACadrer = () => [...visibles.map(({ p }) => p), ...(ici ? [ici] : [])];
 
+  // À l'ouverture, quand ta position arrive (une fois), et à chaque changement de filtre.
   const premierCadrage = useRef(false);
+  const iciCadre = useRef(false);
   useEffect(() => {
     if (chargement || focus) return; // « Sur la carte » gère son propre zoom
-    if (premierCadrage.current && !filtreChange.current) return;
+    const iciNouveau = !!ici && !iciCadre.current;
+    if (premierCadrage.current && !filtreChange.current && !iciNouveau) return;
     premierCadrage.current = true;
     filtreChange.current = false;
-    cadrer(visibles.map(({ p }) => p));
+    if (ici) iciCadre.current = true;
+    cadrer(pointsACadrer());
   });
 
   // Ouvert depuis « Sur la carte » : on zoome sur le signalement demandé.
@@ -132,10 +145,23 @@ export default function CarteScreen() {
     try {
       const p = await positionActuelle();
       setLocalise(true);
-      carte.current?.animateToRegion({ ...p, latitudeDelta: 0.003, longitudeDelta: 0.003 }, 500);
+      setIci({ latitude: p.latitude, longitude: p.longitude });
+      carte.current?.animateToRegion(zoomSur(p), 500);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Position indisponible.');
     }
+  }
+
+  // Guidage façon AirTag vers l'épingle choisie, avec l'étage.
+  function guider(s: Signalement, p: Coord) {
+    const q = new URLSearchParams({ lat: String(p.latitude), lon: String(p.longitude), titre: titreSignalement(s) });
+    const bat = s.batiment ?? s.equipement?.batiment;
+    const et = etageDe(s);
+    const pr = s.lieu ?? s.equipement?.local;
+    if (bat) q.set('batiment', bat);
+    if (et != null) q.set('etage', et);
+    if (pr) q.set('precision', pr);
+    router.push(`/guidage?${q.toString()}` as Href);
   }
 
   async function prendre(s: Signalement) {
@@ -167,7 +193,7 @@ export default function CarteScreen() {
         style={StyleSheet.absoluteFill}
         provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
         mapType="hybrid"
-        initialRegion={SITE.region}
+        initialRegion={REGION_DEFAUT}
         showsUserLocation={localise}
         showsMyLocationButton={false}
         toolbarEnabled={false}
@@ -283,11 +309,11 @@ export default function CarteScreen() {
             </Glass>
           </Pressable>
           <Pressable
-            onPress={() => carte.current?.animateToRegion(SITE.region, 500)}
+            onPress={() => cadrer(pointsACadrer())}
             accessibilityRole="button"
-            accessibilityLabel="Recentrer sur le parc">
-            <Glass solide interactive style={styles.parc}>
-              <Text style={[styles.parcText, { color: c.text }]}>Parc</Text>
+            accessibilityLabel="Voir toutes les anomalies">
+            <Glass solide interactive style={styles.tout}>
+              <Text style={[styles.toutText, { color: c.text }]}>Tout</Text>
             </Glass>
           </Pressable>
         </View>
@@ -332,6 +358,20 @@ export default function CarteScreen() {
                   <Text style={[styles.btnText, { color: c.text }]}>Fiche</Text>
                 </Glass>
               </Pressable>
+              <Pressable
+                onPress={() => guider(choisi.s, choisi.p)}
+                accessibilityRole="button"
+                style={tech && choisi.s.statut === 'ouvert' ? undefined : styles.flex}>
+                {tech && choisi.s.statut === 'ouvert' ? (
+                  <Glass solide interactive style={styles.btn}>
+                    <Text style={[styles.btnText, { color: c.text }]}>➜ Guider</Text>
+                  </Glass>
+                ) : (
+                  <View style={[styles.btn, { backgroundColor: c.accent }]}>
+                    <Text style={[styles.btnText, { color: c.onAccent }]}>➜ Guider</Text>
+                  </View>
+                )}
+              </Pressable>
               {tech && choisi.s.statut === 'ouvert' ? (
                 <Pressable
                   onPress={() => prendre(choisi.s)}
@@ -344,14 +384,7 @@ export default function CarteScreen() {
                     <Text style={[styles.btnText, { color: c.onAccent }]}>Prendre</Text>
                   )}
                 </Pressable>
-              ) : (
-                <Pressable
-                  onPress={() => ouvrirItineraire(choisi.p)}
-                  accessibilityRole="button"
-                  style={[styles.btn, styles.flex, { backgroundColor: c.accent }]}>
-                  <Text style={[styles.btnText, { color: c.onAccent }]}>➜ Itinéraire</Text>
-                </Pressable>
-              )}
+              ) : null}
             </View>
           </Glass>
         ) : null}
@@ -375,8 +408,8 @@ const styles = StyleSheet.create({
   posBtns: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
   rond: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   rondText: { fontSize: 20 },
-  parc: { height: 46, paddingHorizontal: 16, borderRadius: 23, justifyContent: 'center' },
-  parcText: { fontFamily: fonts.bodySemiBold, fontSize: 14 },
+  tout: { height: 46, paddingHorizontal: 16, borderRadius: 23, justifyContent: 'center' },
+  toutText: { fontFamily: fonts.bodySemiBold, fontSize: 14 },
   panneau: { borderRadius: 28, padding: 16, gap: 8 },
   titre: { fontFamily: fonts.title, fontSize: 28, lineHeight: 28, textTransform: 'uppercase' },
   lieuRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },

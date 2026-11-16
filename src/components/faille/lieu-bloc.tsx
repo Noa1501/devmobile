@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 
 import { Glass } from '@/components/faille/glass';
-import { distance, distanceTexte, etageLabel, ouvrirItineraire, type Coord } from '@/lib/lieu';
+import { distance, distanceTexte, etageLabel, type Coord } from '@/lib/lieu';
 import { usePosition } from '@/lib/position';
 import { fonts, useFaille } from '@/theme/faille';
 
@@ -13,20 +13,37 @@ type Props = {
   /** Salle, couloir, repère… */
   precision: string | null | undefined;
   coord: Coord | null;
+  /** Titre affiché en haut du guidage (sinon la zone). */
+  titre?: string;
   /** Signalement à centrer sur l'onglet Carte (bouton « Sur la carte »). */
   signalementId?: string;
   /** Sans mini-carte (carte « En cours », clôture). */
   compact?: boolean;
 };
 
-/** « Où aller » : zone, étage en très gros, précision, distance, mini-carte, itinéraire. */
-export function LieuBloc({ batiment, etage, precision, coord, signalementId, compact }: Props) {
+/** « Où aller » : zone, étage en très gros, précision, distance, mini-carte, guidage. */
+export function LieuBloc({ batiment, etage, precision, coord, titre, signalementId, compact }: Props) {
   const { c } = useFaille();
   const { position } = usePosition(!!coord);
 
   const etageTexte = etageLabel(etage, true);
   const loin = coord && position ? distanceTexte(distance(position, coord)) : null;
   const voirCarte = signalementId ? () => router.push(`/carte?focus=${signalementId}` as Href) : undefined;
+
+  // Guidage façon AirTag : utile dès qu'on a une position ou au moins un étage.
+  const peutGuider = !!coord || etage != null;
+  function guider() {
+    const q = new URLSearchParams();
+    if (coord) {
+      q.set('lat', String(coord.latitude));
+      q.set('lon', String(coord.longitude));
+    }
+    q.set('titre', titre ?? batiment ?? 'Anomalie');
+    if (batiment) q.set('batiment', batiment);
+    if (etage != null) q.set('etage', etage);
+    if (precision) q.set('precision', precision);
+    router.push(`/guidage?${q.toString()}` as Href);
+  }
 
   return (
     <Glass style={styles.bloc}>
@@ -72,18 +89,19 @@ export function LieuBloc({ batiment, etage, precision, coord, signalementId, com
         </Pressable>
       ) : null}
 
-      {coord || voirCarte ? (
+      {peutGuider || voirCarte ? (
         <View style={styles.btns}>
-          {coord ? (
+          {peutGuider ? (
             <Pressable
-              onPress={() => ouvrirItineraire(coord)}
+              onPress={guider}
               accessibilityRole="button"
+              accessibilityLabel="Me guider jusqu'à l'anomalie"
               style={[styles.btn, styles.flex, { backgroundColor: c.accent }]}>
-              <Text style={[styles.btnText, { color: c.onAccent }]}>➜ Itinéraire</Text>
+              <Text style={[styles.btnText, { color: c.onAccent }]}>➜ Guider</Text>
             </Pressable>
           ) : null}
           {voirCarte ? (
-            <Pressable onPress={voirCarte} accessibilityRole="button" style={!coord ? styles.flex : undefined}>
+            <Pressable onPress={voirCarte} accessibilityRole="button" style={!peutGuider ? styles.flex : undefined}>
               <Glass interactive style={styles.btn}>
                 <Text style={[styles.btnText, { color: c.text }]}>Sur la carte</Text>
               </Glass>

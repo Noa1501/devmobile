@@ -64,12 +64,6 @@
         {
           "locationWhenInUsePermission": "Signalement GMAO utilise ta position pour situer l'anomalie que tu signales."
         }
-      ],      
-      [
-        "expo-location",
-        {
-          "locationWhenInUsePermission": "Signalement GMAO utilise ta position pour situer l'anomalie que tu signales."
-        }
       ]
     ],
     "experiments": {

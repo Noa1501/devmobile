@@ -1,21 +1,22 @@
-import { Linking, Platform } from 'react-native';
-
 export type Coord = { latitude: number; longitude: number };
 
-/** Disneyland Paris (Marne-la-Vallée) : centre et zoom de départ de la carte. */
-export const SITE = {
-  nom: 'Disneyland Paris',
-  region: { latitude: 48.8705, longitude: 2.7792, latitudeDelta: 0.018, longitudeDelta: 0.024 },
-};
+/** Vue de secours (France entière) tant que la position du téléphone n'est pas connue. */
+export const REGION_DEFAUT = { latitude: 46.6, longitude: 2.4, latitudeDelta: 9, longitudeDelta: 9 };
 
-/** Zones proposées pour « Bâtiment / zone » (à détailler selon les besoins). */
+/** Région zoomée sur un point (≈ 300 m de large par défaut). */
+export function zoomSur(c: Coord, delta = 0.003) {
+  return { latitude: c.latitude, longitude: c.longitude, latitudeDelta: delta, longitudeDelta: delta };
+}
+
+/** Zones proposées pour « Bâtiment / zone » (à adapter au site). */
 export const ZONES = [
-  'Parc Disneyland',
-  'Walt Disney Studios',
-  'Disney Village',
-  'Hôtels',
-  'Parkings',
-  'Zones techniques',
+  'Bâtiment principal',
+  'Atelier',
+  'Bureaux',
+  'Entrepôt',
+  'Extérieur',
+  'Parking',
+  'Local technique',
   'Autre',
 ];
 
@@ -41,15 +42,17 @@ export function etageLabel(e: string | null | undefined, long = false): string |
   return long ? `${court} étage` : court;
 }
 
-/** « Parc Disneyland · 2e · Salle 104 » */
+/** « Atelier · 2e · Salle 104 » */
 export function lieuTexte(l: { batiment?: string | null; etage?: string | null; precision?: string | null }) {
   return [l.batiment, etageLabel(l.etage), l.precision].filter(Boolean).join(' · ');
 }
 
+const rad = (d: number) => (d * Math.PI) / 180;
+const deg = (r: number) => (r * 180) / Math.PI;
+
 /** Distance à vol d'oiseau en mètres (formule de haversine). */
 export function distance(a: Coord, b: Coord): number {
   const R = 6371000;
-  const rad = (d: number) => (d * Math.PI) / 180;
   const dLat = rad(b.latitude - a.latitude);
   const dLon = rad(b.longitude - a.longitude);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(dLon / 2) ** 2;
@@ -61,15 +64,27 @@ export function distanceTexte(m: number): string {
   return m < 1000 ? `à ${Math.round(m / 10) * 10} m` : `à ${(m / 1000).toFixed(1).replace('.', ',')} km`;
 }
 
-/** Itinéraire à pied jusqu'au point : Google Maps (Android) ou Plans (iPhone). */
-export async function ouvrirItineraire(c: Coord) {
-  const dest = `${c.latitude},${c.longitude}`;
-  const web = `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=walking`;
-  const natif =
-    Platform.OS === 'ios' ? `maps://?daddr=${dest}&dirflg=w` : `google.navigation:q=${dest}&mode=w`;
-  try {
-    await Linking.openURL(natif);
-  } catch {
-    await Linking.openURL(web);
-  }
+/** Direction de a vers b en degrés : 0 = nord, 90 = est, 180 = sud, 270 = ouest. */
+export function cap(a: Coord, b: Coord): number {
+  const φ1 = rad(a.latitude);
+  const φ2 = rad(b.latitude);
+  const Δλ = rad(b.longitude - a.longitude);
+  const y = Math.sin(Δλ) * Math.cos(φ2);
+  const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+  return (deg(Math.atan2(y, x)) + 360) % 360;
+}
+
+/** Écart entre deux directions, ramené entre -180 (à gauche) et +180 (à droite). */
+export function ecartAngle(vers: number, depuis: number): number {
+  return ((vers - depuis + 540) % 360) - 180;
+}
+
+/** Écart (-180…180) → consigne lisible. */
+export function directionTexte(e: number): string {
+  const a = Math.abs(e);
+  const cote = e > 0 ? 'à droite' : 'à gauche';
+  if (a < 20) return 'Tout droit';
+  if (a < 60) return `Légèrement ${cote}`;
+  if (a < 135) return cote === 'à droite' ? 'À droite' : 'À gauche';
+  return 'Derrière toi';
 }

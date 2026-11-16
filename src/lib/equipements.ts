@@ -199,3 +199,33 @@ export async function creerEquipement(n: NouvelEquipement): Promise<Equipement> 
   erreur(error);
   return avecDerniere(data as Ligne);
 }
+
+// ── Modification ──
+export type ModifEquipement = Partial<Omit<NouvelEquipement, 'photoUri'>> & {
+  /** Nouvelle photo à envoyer (uri locale), ou null pour retirer la photo. */
+  photoUri?: string | null;
+};
+
+/** Modifie un matériel existant. Seuls les champs fournis changent. */
+export async function modifierEquipement(id: string, m: ModifEquipement): Promise<Equipement> {
+  const champs: Record<string, unknown> = {};
+  if (m.code !== undefined) champs.code = m.code.trim().toUpperCase();
+  if (m.categorie !== undefined) champs.categorie = m.categorie;
+  if (m.nom !== undefined) champs.nom = m.nom.trim();
+  if (m.batiment !== undefined) champs.batiment = m.batiment?.trim() || null;
+  if (m.local !== undefined) champs.local = m.local?.trim() || null;
+  if (m.pose_le !== undefined) champs.pose_le = m.pose_le;
+  if (m.etage !== undefined) champs.etage = m.etage;
+  if (m.latitude !== undefined) champs.latitude = m.latitude;
+  if (m.longitude !== undefined) champs.longitude = m.longitude;
+  if (m.photoUri !== undefined) champs.photo_path = m.photoUri ? await envoyerPhoto(m.photoUri) : null;
+
+  const { data, error } = await supabase
+    .from('equipements')
+    .update(champs)
+    .eq('id', id)
+    .select('*, interventions(signe_le)')
+    .single();
+  erreur(error);
+  return avecDerniere(data as Ligne);
+}

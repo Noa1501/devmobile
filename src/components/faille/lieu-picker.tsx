@@ -12,7 +12,7 @@ import {
 import MapView, { Marker, PROVIDER_GOOGLE, type MapPressEvent } from 'react-native-maps';
 
 import { Glass } from '@/components/faille/glass';
-import { ETAGES, ETAGE_MAX, ETAGE_MIN, etageLabel, SITE, ZONES, type Coord } from '@/lib/lieu';
+import { ETAGES, ETAGE_MAX, ETAGE_MIN, etageLabel, REGION_DEFAUT, ZONES, type Coord } from '@/lib/lieu';
 import { usePosition } from '@/lib/position';
 import { fonts, useFaille } from '@/theme/faille';
 
@@ -100,7 +100,7 @@ export function LieuPicker({ value, onChange, gps = true, etageRequis }: Props) 
           style={StyleSheet.absoluteFill}
           provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
           mapType="hybrid"
-          initialRegion={value.coord ? { ...value.coord, ...ZOOM } : SITE.region}
+          initialRegion={value.coord ? { ...value.coord, ...ZOOM } : REGION_DEFAUT}
           showsUserLocation={gps}
           showsMyLocationButton={false}
           toolbarEnabled={false}
