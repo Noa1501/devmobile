@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   top: { marginTop: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   logo: { fontFamily: fonts.stencil, fontSize: 30 },
   hero: { marginTop: 60, marginBottom: 24 },
-  kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
+  kicker: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3 },
   title: {
     marginTop: 10,
     fontFamily: fonts.titleBlack,

@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   iconBtn: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   etat: { width: 10, height: 10, borderRadius: 5 },
-  kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
+  kicker: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3 },
   photo: { marginTop: 16, height: 220, borderRadius: 26 },
   title: { marginTop: 18, fontFamily: fonts.title, fontSize: 46, lineHeight: 44, textTransform: 'uppercase' },
   equip: {

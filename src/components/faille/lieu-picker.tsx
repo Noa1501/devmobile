@@ -236,7 +236,7 @@ export function LieuPicker({ value, onChange, gps = true, etageRequis }: Props) 
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  section: { marginTop: 18, marginBottom: 8, fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
+  section: { marginTop: 18, marginBottom: 8, fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3 },
   carte: { height: 190, borderRadius: 24, overflow: 'hidden', borderWidth: 1 },
   pastille: {
     position: 'absolute',
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  pastilleText: { fontFamily: fonts.mono, fontSize: 12 },
+  pastilleText: { fontFamily: fonts.mono, fontSize: 13 },
   maPos: { position: 'absolute', right: 10, bottom: 10 },
   maPosBtn: { height: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center' },
   maPosText: { fontFamily: fonts.bodySemiBold, fontSize: 13 },

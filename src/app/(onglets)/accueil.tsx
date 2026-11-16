@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   tabs: { marginTop: 18, flexDirection: 'row', gap: 18, borderBottomWidth: 1 },
   tab: { paddingBottom: 10, marginBottom: -1, borderBottomWidth: 2 },
   tabN: { fontFamily: fonts.stencil, fontSize: 44, lineHeight: 42 },
-  kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
+  kicker: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3 },
   erreur: { marginTop: 12, fontFamily: fonts.bodyMedium, fontSize: 14 },
   entete: { paddingBottom: 16 },
   vide: { borderRadius: 20 },

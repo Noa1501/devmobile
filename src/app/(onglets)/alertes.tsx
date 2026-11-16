@@ -382,7 +382,7 @@ const styles = StyleSheet.create({
   header: { marginTop: 14, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   title: { fontFamily: fonts.title, fontSize: 58, lineHeight: 58, textTransform: 'uppercase' },
   iconBtn: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
+  kicker: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3 },
   erreur: { marginTop: 12, fontFamily: fonts.bodyMedium, fontSize: 14 },
   entete: { paddingBottom: 16 },
   espace: { height: 8 },

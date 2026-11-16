@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   iconBtn: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   etat: { width: 10, height: 10, borderRadius: 5 },
-  kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
+  kicker: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3 },
   title: { marginTop: 18, fontFamily: fonts.title, fontSize: 46, lineHeight: 44, textTransform: 'uppercase' },
   equip: {
     marginTop: 14,
@@ -430,10 +430,10 @@ const styles = StyleSheet.create({
   rappel: { marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 12 },
   vignette: { width: 52, height: 52, borderRadius: 16 },
   rappelNote: { fontFamily: fonts.bodyMedium, fontSize: 16 },
-  section: { marginTop: 22, marginBottom: 10, fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
+  section: { marginTop: 22, marginBottom: 10, fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3 },
   actions: { flexDirection: 'row', gap: 8 },
   action: { height: 76, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 7 },
-  actionText: { fontFamily: fonts.bodySemiBold, fontSize: 12.5 },
+  actionText: { fontFamily: fonts.bodySemiBold, fontSize: 13 },
   piece: {
     marginBottom: 8,
     minHeight: 58,

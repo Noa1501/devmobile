@@ -195,7 +195,7 @@ export default function CarteScreen() {
       {/* Haut : compte + filtres */}
       <SafeAreaView edges={['top']} style={styles.haut} pointerEvents="box-none">
         <View style={styles.topRow} pointerEvents="box-none">
-          <CompteButton />
+          <CompteButton solide />
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -214,7 +214,7 @@ export default function CarteScreen() {
                     </Text>
                   </View>
                 ) : (
-                  <Glass interactive style={styles.chip}>
+                  <Glass solide interactive style={styles.chip}>
                     <Text style={[styles.chipText, { color: c.text }]}>
                       {f.label} <Text style={{ color: c.muted }}>{n}</Text>
                     </Text>
@@ -241,7 +241,7 @@ export default function CarteScreen() {
                     <Text style={[styles.chipText, { color: c.onSignal }]}>{e.label}</Text>
                   </View>
                 ) : (
-                  <Glass interactive style={styles.chip}>
+                  <Glass solide interactive style={styles.chip}>
                     <Text style={[styles.chipText, { color: c.text }]}>{e.label}</Text>
                   </Glass>
                 )}
@@ -252,14 +252,14 @@ export default function CarteScreen() {
 
         {chargement ? <ActivityIndicator color={c.text} style={styles.load} /> : null}
         {sansPosition > 0 ? (
-          <Glass style={styles.info}>
+          <Glass solide style={styles.info}>
             <Text style={[styles.kicker, { color: c.text }]}>
               {sansPosition} sans position (voir la liste)
             </Text>
           </Glass>
         ) : null}
         {!chargement && visibles.length === 0 && placables.length > 0 ? (
-          <Glass style={styles.info}>
+          <Glass solide style={styles.info}>
             <Text style={[styles.kicker, { color: c.text }]}>Aucune anomalie pour ces filtres · </Text>
             <Pressable
               onPress={() => {
@@ -278,7 +278,7 @@ export default function CarteScreen() {
       <View style={[styles.bas, { bottom: NAV_BAR_ESPACE + insets.bottom - 16 }]} pointerEvents="box-none">
         <View style={styles.posBtns} pointerEvents="box-none">
           <Pressable onPress={maPosition} accessibilityRole="button" accessibilityLabel="Ma position">
-            <Glass interactive style={styles.rond}>
+            <Glass solide interactive style={styles.rond}>
               <Text style={[styles.rondText, { color: c.text }]}>◎</Text>
             </Glass>
           </Pressable>
@@ -286,20 +286,20 @@ export default function CarteScreen() {
             onPress={() => carte.current?.animateToRegion(SITE.region, 500)}
             accessibilityRole="button"
             accessibilityLabel="Recentrer sur le parc">
-            <Glass interactive style={styles.parc}>
+            <Glass solide interactive style={styles.parc}>
               <Text style={[styles.parcText, { color: c.text }]}>Parc</Text>
             </Glass>
           </Pressable>
         </View>
 
         {message ? (
-          <Glass style={styles.info}>
+          <Glass solide style={styles.info}>
             <Text style={[styles.kicker, { color: c.text }]}>■ {message}</Text>
           </Glass>
         ) : null}
 
         {choisi ? (
-          <Glass style={styles.panneau}>
+          <Glass solide style={styles.panneau}>
             <Text style={[styles.kicker, { color: c.muted }]}>
               {numeroAffiche(choisi.s.numero)} · {depuis(choisi.s.created_at)}
               {choisi.s.statut === 'pris' ? ' · pris en charge' : ''}
@@ -328,7 +328,7 @@ export default function CarteScreen() {
             </View>
             <View style={styles.btns}>
               <Pressable onPress={() => router.push(`/signalement/${choisi.s.id}` as Href)} accessibilityRole="button">
-                <Glass interactive style={styles.btn}>
+                <Glass solide interactive style={styles.btn}>
                   <Text style={[styles.btnText, { color: c.text }]}>Fiche</Text>
                 </Glass>
               </Pressable>
@@ -366,11 +366,11 @@ const styles = StyleSheet.create({
   haut: { position: 'absolute', top: 0, left: 0, right: 0, paddingTop: 16 },
   topRow: { marginTop: 8, paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'flex-end' },
   chips: { marginTop: 10, gap: 6, paddingHorizontal: 16 },
-  chip: { height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: 'center' },
-  chipText: { fontFamily: fonts.bodySemiBold, fontSize: 13.5 },
+  chip: { height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center' },
+  chipText: { fontFamily: fonts.bodySemiBold, fontSize: 14.5 },
   load: { marginTop: 12 },
   info: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', marginTop: 10, marginHorizontal: 16, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14 },
-  kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
+  kicker: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3 },
   bas: { position: 'absolute', left: 12, right: 12, gap: 8 },
   posBtns: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
   rond: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },

@@ -81,9 +81,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 20 },
   dot: { width: 10, height: 10 },
   title: { fontFamily: fonts.bodySemiBold, fontSize: 16 },
-  meta: { marginTop: 4, fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
-  age: { fontFamily: fonts.mono, fontSize: 10 },
+  meta: { marginTop: 4, fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3 },
+  age: { fontFamily: fonts.mono, fontSize: 12 },
   droite: { alignItems: 'flex-end', gap: 6 },
   etage: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
-  etageText: { fontFamily: fonts.titleBlack, fontSize: 12, textTransform: 'uppercase' },
+  etageText: { fontFamily: fonts.titleBlack, fontSize: 13, textTransform: 'uppercase' },
 });

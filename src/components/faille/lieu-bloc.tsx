@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   etage: { alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 12 },
   etageText: { fontFamily: fonts.titleBlack, fontSize: 24, lineHeight: 26, textTransform: 'uppercase', letterSpacing: 0.5 },
   precision: { fontFamily: fonts.bodySemiBold, fontSize: 16 },
-  kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
+  kicker: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3 },
   mini: { marginTop: 4, height: 140, borderRadius: 18, overflow: 'hidden', borderWidth: 1 },
   btns: { marginTop: 4, flexDirection: 'row', gap: 8 },
   btn: { height: 46, paddingHorizontal: 18, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },

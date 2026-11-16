@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
   },
   card: { marginTop: 22, borderRadius: 26, paddingHorizontal: 18, paddingBottom: 18 },
   field: { marginTop: 14 },
-  kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
+  kicker: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3 },
   input: {
     height: 42,
     borderBottomWidth: 1.5,
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
   roles: { marginTop: 8, flexDirection: 'row', gap: 8 },
   roleTile: { height: 72, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 4 },
   roleName: { fontFamily: fonts.bodyBold, fontSize: 14 },
-  roleHint: { fontFamily: fonts.mono, fontSize: 11 },
+  roleHint: { fontFamily: fonts.mono, fontSize: 12 },
   erreur: { marginTop: 14, fontFamily: fonts.bodyMedium, fontSize: 14 },
   primary: { marginTop: 24, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   primaryText: { fontFamily: fonts.bodyBold, fontSize: 16 },

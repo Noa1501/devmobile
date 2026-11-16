@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   wrap: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 10 },
   sheet: { borderRadius: 40, paddingHorizontal: 24, paddingTop: 26, paddingBottom: 14, alignItems: 'center' },
-  kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3, textAlign: 'center' },
+  kicker: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3, textAlign: 'center' },
   title: {
     marginTop: 8,
     fontFamily: fonts.title,

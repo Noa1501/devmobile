@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   photo: { height: PHOTO_H, overflow: 'hidden' },
   photoVide: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
-  kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
+  kicker: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3 },
   sheet: {
     marginTop: -34,
     borderTopLeftRadius: 34,
@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
   input: { fontFamily: fonts.body, fontSize: 15, paddingVertical: 12 },
   fieldText: { flex: 1, fontFamily: fonts.bodySemiBold, fontSize: 15 },
   equip: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
-  code: { fontFamily: fonts.mono, fontSize: 12.5 },
+  code: { fontFamily: fonts.mono, fontSize: 13 },
   suggestions: { marginTop: 6, borderRadius: 20, paddingHorizontal: 16 },
   lieuRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   registreBtn: { height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: 'center' },

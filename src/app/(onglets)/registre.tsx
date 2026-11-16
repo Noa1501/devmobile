@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
   chips: { marginTop: 12, gap: 6, paddingRight: 22 },
   chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center' },
   chipText: { fontFamily: fonts.bodySemiBold, fontSize: 14 },
-  kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
+  kicker: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3 },
   erreur: { marginTop: 12, fontFamily: fonts.bodyMedium, fontSize: 14 },
   entete: { paddingBottom: 16 },
   vide: { borderRadius: 20 },
@@ -237,5 +237,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 20 },
   dot: { width: 10, height: 10 },
   nom: { fontFamily: fonts.bodySemiBold, fontSize: 16 },
-  date: { fontFamily: fonts.mono, fontSize: 11 },
+  date: { fontFamily: fonts.mono, fontSize: 12 },
 });

@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, paddingHorizontal: 24 },
   logo: { marginTop: 8, fontFamily: fonts.stencil, fontSize: 30 },
   hero: { marginTop: 110 },
-  kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
+  kicker: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3 },
   center: { textAlign: 'center', paddingHorizontal: 24 },
   title: {
     marginTop: 12,

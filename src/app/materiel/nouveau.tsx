@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   },
   photoBtn: { height: 56, borderRadius: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   photoText: { fontFamily: fonts.bodySemiBold, fontSize: 15 },
-  kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3 },
+  kicker: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3 },
   section: { marginTop: 20, marginBottom: 8 },
   types: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   type: { height: 38, paddingHorizontal: 14, borderRadius: 19, flexDirection: 'row', alignItems: 'center', gap: 6 },

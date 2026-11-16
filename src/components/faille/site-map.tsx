@@ -1,27 +1,36 @@
 import { StyleSheet } from 'react-native';
-import Svg, { G, Path, Rect } from 'react-native-svg';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { useFaille } from '@/theme/faille';
 
-const BUILDINGS: [number, number, number, number][] = [
-  [18, 40, 104, 100], [160, 40, 122, 92], [318, 40, 90, 92],
-  [18, 160, 104, 120], [160, 150, 122, 130], [318, 150, 90, 130],
-  [18, 322, 104, 160], [316, 322, 90, 268], [18, 500, 104, 90],
-  [18, 632, 104, 150], [160, 632, 122, 130], [316, 632, 90, 150],
-];
-
-/** Plan du site, utilisé en fond derrière les panneaux en verre. */
+/**
+ * Fond des écrans : uni, avec deux halos de couleur très doux.
+ * (Nom conservé : utilisé derrière tous les écrans.)
+ */
 export function SiteMap() {
-  const { c } = useFaille();
+  const { c, isDark } = useFaille();
+  const fort = isDark ? 1 : 0.6; // halos plus discrets en clair
+
   return (
-    <Svg style={StyleSheet.absoluteFill} viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
-      <Rect x={158} y={410} width={126} height={160} rx={4} fill={c.park} />
-      <Path d="M-10 300H400M140-10V860M300-10V860M-10 610H400" fill="none" stroke={c.road} strokeWidth={20} />
-      <G fill={c.building} stroke={c.buildingEdge} strokeWidth={1}>
-        {BUILDINGS.map(([x, y, w, h]) => (
-          <Rect key={`${x}-${y}`} x={x} y={y} width={w} height={h} rx={3} />
-        ))}
-      </G>
+    <Svg style={StyleSheet.absoluteFill} viewBox="0 0 100 200" preserveAspectRatio="none">
+      <Defs>
+        <RadialGradient id="orange" cx="95" cy="8" r="70" gradientUnits="userSpaceOnUse">
+          <Stop offset="0" stopColor={c.accent} stopOpacity={0.22 * fort} />
+          <Stop offset="1" stopColor={c.accent} stopOpacity={0} />
+        </RadialGradient>
+        <RadialGradient id="vert" cx="0" cy="190" r="90" gradientUnits="userSpaceOnUse">
+          <Stop offset="0" stopColor={isDark ? '#2E6B57' : '#9CCBB4'} stopOpacity={0.55 * fort} />
+          <Stop offset="1" stopColor={isDark ? '#2E6B57' : '#9CCBB4'} stopOpacity={0} />
+        </RadialGradient>
+        <RadialGradient id="jaune" cx="10" cy="95" r="35" gradientUnits="userSpaceOnUse">
+          <Stop offset="0" stopColor={c.signal} stopOpacity={0.07 * fort} />
+          <Stop offset="1" stopColor={c.signal} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Rect x={0} y={0} width={100} height={200} fill={c.bg} />
+      <Rect x={0} y={0} width={100} height={200} fill="url(#vert)" />
+      <Rect x={0} y={0} width={100} height={200} fill="url(#orange)" />
+      <Rect x={0} y={0} width={100} height={200} fill="url(#jaune)" />
     </Svg>
   );
 }

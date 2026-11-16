@@ -10,10 +10,12 @@ import { fonts, useFaille } from '@/theme/faille';
 type Props = {
   /** Prévenu à l'ouverture / fermeture du menu (ex. pour cacher un bouton flottant). */
   onOpenChange?: (ouvert: boolean) => void;
+  /** Fond plein (ex. sur la carte satellite). */
+  solide?: boolean;
 };
 
 /** Pastille « (S) Simon ⌄ » : ouvre le menu Compte (se déconnecter, changer de compte). */
-export function CompteButton({ onOpenChange }: Props) {
+export function CompteButton({ onOpenChange, solide }: Props) {
   const { c } = useFaille();
   const { profile } = useAuth();
   const [ouvert, setOuvert] = useState(false);
@@ -29,7 +31,7 @@ export function CompteButton({ onOpenChange }: Props) {
   return (
     <>
       <Pressable onPress={() => changer(true)} accessibilityRole="button" accessibilityLabel={`Compte de ${prenom}`}>
-        <Glass interactive style={styles.compte}>
+        <Glass interactive solide={solide} style={styles.compte}>
           <View style={[styles.avatar, { backgroundColor: c.accent }]}>
             <Text style={[styles.avatarText, { color: c.onAccent }]}>{initiale}</Text>
           </View>
