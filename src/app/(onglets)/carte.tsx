@@ -161,6 +161,8 @@ export default function CarteScreen() {
     if (bat) q.set('batiment', bat);
     if (et != null) q.set('etage', et);
     if (pr) q.set('precision', pr);
+    if (s.precision_m != null) q.set('rayon', String(Math.round(s.precision_m)));
+    if (s.photo_path) q.set('photo', s.photo_path);
     router.push(`/guidage?${q.toString()}` as Href);
   }
 

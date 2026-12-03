@@ -214,6 +214,9 @@ export default function SignalementScreen() {
               etage={s.etage ?? s.equipement?.etage}
               precision={s.lieu ?? s.equipement?.local}
               coord={positionDe(s)}
+              rayon={s.precision_m}
+              photo={s.photo_path}
+              titre={titreSignalement(s)}
               signalementId={s.id}
             />
           </View>

@@ -3,17 +3,28 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { activerLocalisation, autoriserPosition, messageEchec, MSG_AUTORISATION, type Position } from './position';
+import { creerLisseur } from './lissage';
 import { cap, distance, ecartAngle, etageLabel, type Coord } from './lieu';
 
-export type EtatGuidage = 'attente' | 'loin' | 'proche' | 'ici';
+export type EtatGuidage = 'attente' | 'loin' | 'zone';
 
-/** Rayon « tu y es » (m). */
-const ICI_M = 5;
-/** En dessous de ce rayon (ou de la précision GPS), la flèche n'est plus fiable. */
-const PROCHE_M = 10;
+/** Rayon de recherche minimal / maximal (m). */
+const RAYON_MIN = 10;
+const RAYON_MAX = 60;
+/** Précision supposée d'un point sans précision enregistrée (épingle posée à la main). */
+const RAYON_CIBLE_DEFAUT = 10;
+/** On ne quitte la zone que si on s'en éloigne de ce surplus (m) : évite les allers-retours. */
+const SORTIE_M = 10;
+
+/** Rayon où chercher : les deux erreurs (toi + le point) combinées, avec marge. */
+export function rayonRecherche(maPrecision: number | null, rayonCible: number | null | undefined) {
+  const a = maPrecision ?? 20;
+  const b = rayonCible ?? RAYON_CIBLE_DEFAUT;
+  return Math.min(RAYON_MAX, Math.max(RAYON_MIN, 1.5 * Math.sqrt(a * a + b * b)));
+}
 
 /** Suit le GPS et la boussole tant que l'écran est ouvert. */
-export function useGuidage(cible: Coord | null) {
+export function useGuidage(cible: Coord | null, rayonCible?: number | null) {
   const [position, setPosition] = useState<Position | null>(null);
   const [boussole, setBoussole] = useState<number | null>(null);
   const [calibrer, setCalibrer] = useState(false);
@@ -23,6 +34,7 @@ export function useGuidage(cible: Coord | null) {
     let actif = true;
     let recu = false;
     const abonnements: { remove: () => void }[] = [];
+    const lisser = creerLisseur();
     const garder = (a: { remove: () => void }) => (actif ? abonnements.push(a) : a.remove());
     const versPos = (p: Location.LocationObject): Position => ({
       latitude: p.coords.latitude,
@@ -44,7 +56,7 @@ export function useGuidage(cible: Coord | null) {
 
       // Tout de suite : la dernière position connue du téléphone.
       const derniere = await Location.getLastKnownPositionAsync().catch(() => null);
-      if (actif && derniere && !recu) setPosition(versPos(derniere));
+      if (actif && derniere && !recu) setPosition(lisser(versPos(derniere), derniere.timestamp));
 
       garder(
         await Location.watchPositionAsync(
@@ -53,7 +65,7 @@ export function useGuidage(cible: Coord | null) {
             recu = true;
             if (!actif) return;
             setErreur(null);
-            setPosition(versPos(p));
+            setPosition(lisser(versPos(p), p.timestamp));
           },
         ),
       );
@@ -80,15 +92,19 @@ export function useGuidage(cible: Coord | null) {
   const direction = cible && position ? cap(position, cible) : null;
   const ecart = direction != null && boussole != null ? ecartAngle(direction, boussole) : null;
   const precision = position?.precision ?? null;
+  const rayon = rayonRecherche(precision, rayonCible);
 
-  let etat: EtatGuidage = 'attente';
-  if (metres != null) {
-    if (metres <= ICI_M) etat = 'ici';
-    else if (metres <= Math.max(PROCHE_M, precision ?? 0)) etat = 'proche';
-    else etat = 'loin';
-  }
+  // Zone de recherche avec hystérésis : on entre sous le rayon, on sort au-delà de rayon + 10 m.
+  const [dansZone, setDansZone] = useState(false);
+  useEffect(() => {
+    if (metres == null) return;
+    if (!dansZone && metres <= rayon) setDansZone(true);
+    else if (dansZone && metres > rayon + SORTIE_M) setDansZone(false);
+  }, [metres, rayon, dansZone]);
 
-  return { position, metres, ecart, precision, calibrer, erreur, etat };
+  const etat: EtatGuidage = metres == null ? 'attente' : dansZone ? 'zone' : 'loin';
+
+  return { position, metres, ecart, precision, rayon, calibrer, erreur, etat };
 }
 
 /** Consigne d'étage : où aller par rapport à l'étage où on est. */

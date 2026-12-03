@@ -194,7 +194,14 @@ export default function MaterielScreen() {
           </View>
 
           <View style={styles.lieu}>
-            <LieuBloc batiment={e.batiment} etage={e.etage} precision={e.local} coord={coord} />
+            <LieuBloc
+              batiment={e.batiment}
+              etage={e.etage}
+              precision={e.local}
+              coord={coord}
+              photo={e.photo_path}
+              titre={e.nom}
+            />
           </View>
           {lieuIncomplet && peutModifier ? (
             <Text style={[styles.rappel, { color: c.text }]}>

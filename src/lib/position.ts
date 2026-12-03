@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import type { Coord } from './lieu';
+import { creerLisseur } from './lissage';
 
 export type Position = Coord & { precision: number | null };
 
@@ -70,44 +71,84 @@ export async function positionActuelle(): Promise<Position> {
   }
 }
 
-/** Dernière position connue de moins d'une minute (instantanée), sinon null. */
-async function dernierePosition(): Promise<Position | null> {
-  try {
-    const p = await Location.getLastKnownPositionAsync({ maxAge: 60_000 });
-    return p ? versPosition(p) : null;
-  } catch {
-    return null;
-  }
-}
+/** On fige la position dès qu'elle atteint cette précision (m)… */
+const PRECISION_CIBLE = 10;
+/** …ou au bout de ce délai (ms), en gardant la meilleure estimation. */
+const DUREE_AFFINAGE = 20_000;
 
 /**
- * Position pour un écran : la dernière connue tout de suite, puis la précise.
- * actif = false : ne rien demander (ex. matériel déjà positionné).
+ * Position pour un écran : écoute le GPS, lisse les mesures, puis se fige
+ * (± 10 m atteints ou 20 s écoulées). actif = false : ne rien demander.
+ * chargement = affinage en cours.
  */
 export function usePosition(actif = true) {
   const [position, setPosition] = useState<Position | null>(null);
   const [chargement, setChargement] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [essai, setEssai] = useState(0);
 
-  const rafraichir = useCallback(async () => {
-    setChargement(true);
-    setErreur(null);
-    try {
-      if (await autoriserPosition()) {
-        const vite = await dernierePosition();
-        if (vite) setPosition((p) => p ?? vite);
-      }
-      setPosition(await positionActuelle());
-    } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'Position indisponible.');
-    } finally {
-      setChargement(false);
-    }
-  }, []);
+  /** Relance un affinage complet (bouton « Ma position »). */
+  const rafraichir = useCallback(() => setEssai((n) => n + 1), []);
 
   useEffect(() => {
-    if (actif) rafraichir();
-  }, [actif, rafraichir]);
+    if (!actif) return;
+    let fini = false;
+    let recu = false;
+    let abonnement: { remove: () => void } | null = null;
+    const lisser = creerLisseur();
+
+    const arreter = () => {
+      fini = true;
+      abonnement?.remove();
+      clearTimeout(minuteur);
+      setChargement(false);
+    };
+
+    const recevoir = (p: Location.LocationObject, peutFiger: boolean) => {
+      if (fini) return;
+      const l = lisser(versPosition(p), p.timestamp);
+      setPosition(l);
+      if (!peutFiger) return;
+      recu = true;
+      if ((l.precision ?? Infinity) <= PRECISION_CIBLE) arreter();
+    };
+
+    setChargement(true);
+    setErreur(null);
+
+    const minuteur = setTimeout(async () => {
+      if (fini) return;
+      arreter();
+      if (!recu) setErreur(await messageEchec());
+    }, DUREE_AFFINAGE);
+
+    (async () => {
+      if (!(await autoriserPosition())) throw new Error(MSG_AUTORISATION);
+      await activerLocalisation();
+      if (fini) return;
+
+      // Tout de suite : la dernière position connue (affichée, mais ne fige pas).
+      const vite = await Location.getLastKnownPositionAsync({ maxAge: 60_000 }).catch(() => null);
+      if (vite) recevoir(vite, false);
+
+      const sub = await Location.watchPositionAsync(
+        { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 },
+        (p) => recevoir(p, true),
+      );
+      if (fini) sub.remove();
+      else abonnement = sub;
+    })().catch((e) => {
+      if (fini) return;
+      setErreur(e instanceof Error ? e.message : 'Position indisponible.');
+      arreter();
+    });
+
+    return () => {
+      fini = true;
+      abonnement?.remove();
+      clearTimeout(minuteur);
+    };
+  }, [actif, essai]);
 
   return { position, chargement, erreur, rafraichir };
 }

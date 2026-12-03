@@ -171,6 +171,9 @@ export default function TachesScreen() {
                       etage={enCours.etage ?? enCours.equipement?.etage}
                       precision={enCours.lieu ?? enCours.equipement?.local}
                       coord={positionDe(enCours)}
+                      rayon={enCours.precision_m}
+                      photo={enCours.photo_path}
+                      titre={titreSignalement(enCours)}
                       signalementId={enCours.id}
                     />
                   </View>

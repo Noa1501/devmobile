@@ -82,7 +82,13 @@ export function FormulaireMateriel({ id }: { id?: string }) {
 
   if (!session || (profile && profile.role === 'signaleur')) return <Redirect href={'/' as Href} />;
 
-  const valide = nom.trim().length >= 2 && code.trim().length >= 3 && !!lieuSaisi.etage;
+  // Ce qui manque, en clair (affiché si on appuie sur Enregistrer).
+  const manque = [
+    nom.trim().length < 2 ? 'le nom' : null,
+    code.trim().length < 3 ? 'la référence (3 caractères min.)' : null,
+    !lieuSaisi.etage ? 'l’étage (dans « Où ? »)' : null,
+  ].filter((m): m is string => m !== null);
+  const valide = manque.length === 0;
 
   async function choisirPhoto(source: 'camera' | 'galerie') {
     setErreur(null);
@@ -112,7 +118,11 @@ export function FormulaireMateriel({ id }: { id?: string }) {
   }
 
   async function enregistrer() {
-    if (!valide || busy) return;
+    if (busy) return;
+    if (!valide) {
+      setErreur(`Il manque : ${manque.join(', ')}.`);
+      return;
+    }
     const pose_le = versDate(pose);
     if (pose_le === undefined) {
       setErreur('Date de pose : MM/AAAA');
@@ -275,9 +285,9 @@ export function FormulaireMateriel({ id }: { id?: string }) {
 
         <Pressable
           onPress={enregistrer}
-          disabled={!valide || busy}
+          disabled={busy}
           accessibilityRole="button"
-          accessibilityState={{ disabled: !valide || busy }}
+          accessibilityState={{ disabled: busy }}
           style={[styles.primary, { backgroundColor: c.accent, opacity: valide ? 1 : 0.45 }]}>
           {busy ? (
             <ActivityIndicator color={c.onAccent} />

@@ -12,7 +12,7 @@ import {
 import MapView, { Marker, PROVIDER_GOOGLE, type MapPressEvent } from 'react-native-maps';
 
 import { Glass } from '@/components/faille/glass';
-import { ETAGES, ETAGE_MAX, ETAGE_MIN, etageLabel, REGION_DEFAUT, ZONES, type Coord } from '@/lib/lieu';
+import { distance, ETAGES, ETAGE_MAX, ETAGE_MIN, etageLabel, REGION_DEFAUT, ZONES, type Coord } from '@/lib/lieu';
 import { usePosition } from '@/lib/position';
 import { fonts, useFaille } from '@/theme/faille';
 
@@ -53,12 +53,16 @@ export function LieuPicker({ value, onChange, gps = true, etageRequis }: Props) 
     onChange({ coord: { latitude: position.latitude, longitude: position.longitude }, precision_m: position.precision });
   }, [gps, position, onChange]);
 
-  // La carte se recentre sur l'épingle quand elle bouge.
+  // La carte se recentre sur l'épingle seulement si elle a bougé de plus de 5 m.
+  const centre = useRef<Coord | null>(null);
   const lat = value.coord?.latitude;
   const lng = value.coord?.longitude;
   useEffect(() => {
     if (lat == null || lng == null) return;
-    carte.current?.animateToRegion({ latitude: lat, longitude: lng, ...ZOOM }, 400);
+    const ici = { latitude: lat, longitude: lng };
+    if (centre.current && distance(centre.current, ici) < 5) return;
+    centre.current = ici;
+    carte.current?.animateToRegion({ ...ici, ...ZOOM }, 400);
   }, [lat, lng]);
 
   function placer(coord: Coord) {
@@ -81,9 +85,11 @@ export function LieuPicker({ value, onChange, gps = true, etageRequis }: Props) 
   }
   const n = value.etage == null ? null : Number(value.etage);
 
+  const viaGps = value.coord != null && value.precision_m != null;
+  const affinage = chargement && (viaGps || !value.coord);
   const pastille = value.coord
-    ? value.precision_m != null
-      ? `GPS ± ${Math.round(value.precision_m)} m`
+    ? viaGps
+      ? `${chargement ? 'Affinage…' : 'GPS'} ± ${Math.round(value.precision_m ?? 0)} m`
       : 'Placée à la main'
     : chargement
       ? 'Recherche de la position…'
@@ -119,7 +125,7 @@ export function LieuPicker({ value, onChange, gps = true, etageRequis }: Props) 
         </MapView>
 
         <Glass style={styles.pastille}>
-          {chargement && !value.coord ? <ActivityIndicator size="small" color={c.text} /> : null}
+          {affinage ? <ActivityIndicator size="small" color={c.text} /> : null}
           <Text style={[styles.pastilleText, { color: c.text }]}>{pastille}</Text>
         </Glass>
 

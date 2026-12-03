@@ -13,6 +13,10 @@ type Props = {
   /** Salle, couloir, repère… */
   precision: string | null | undefined;
   coord: Coord | null;
+  /** Précision GPS du point enregistré (m), pour la zone de recherche. */
+  rayon?: number | null;
+  /** Photo du problème (chemin dans le stockage), montrée près du but. */
+  photo?: string | null;
   /** Titre affiché en haut du guidage (sinon la zone). */
   titre?: string;
   /** Signalement à centrer sur l'onglet Carte (bouton « Sur la carte »). */
@@ -22,7 +26,7 @@ type Props = {
 };
 
 /** « Où aller » : zone, étage en très gros, précision, distance, mini-carte, guidage. */
-export function LieuBloc({ batiment, etage, precision, coord, titre, signalementId, compact }: Props) {
+export function LieuBloc({ batiment, etage, precision, coord, rayon, photo, titre, signalementId, compact }: Props) {
   const { c } = useFaille();
   const { position } = usePosition(!!coord);
 
@@ -42,6 +46,8 @@ export function LieuBloc({ batiment, etage, precision, coord, titre, signalement
     if (batiment) q.set('batiment', batiment);
     if (etage != null) q.set('etage', etage);
     if (precision) q.set('precision', precision);
+    if (rayon != null) q.set('rayon', String(Math.round(rayon)));
+    if (photo) q.set('photo', photo);
     router.push(`/guidage?${q.toString()}` as Href);
   }
 
