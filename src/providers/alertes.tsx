@@ -27,6 +27,8 @@ import {
   notifierResume,
   type Reglages,
 } from '@/lib/notifications';
+import { chargerAvecCache, HorsLigneSansCache } from '@/lib/cache';
+import { useAuRetourDuReseau } from '@/lib/reseau';
 import { secureStorage } from '@/lib/secure-storage';
 import { useAuth } from '@/providers/auth';
 
@@ -35,6 +37,10 @@ type AlertesState = {
   nonLues: number;
   chargement: boolean;
   erreur: string | null;
+  /** Date des alertes affichées si elles viennent du téléphone (hors ligne). */
+  cache: Date | null;
+  /** Hors ligne et rien d'enregistré. */
+  horsLigne: boolean;
   reglages: Reglages;
   recharger: () => Promise<void>;
   lire: (id: string) => Promise<void>;
@@ -57,6 +63,8 @@ export function AlertesProvider({ children }: { children: ReactNode }) {
   const [alertes, setAlertes] = useState<Alerte[]>([]);
   const [chargement, setChargement] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [cache, setCache] = useState<Date | null>(null);
+  const [horsLigne, setHorsLigne] = useState(false);
   const [reglages, setReglages] = useState<Reglages>({ notifications: true, urgencesSeules: false });
   const reglagesRef = useRef(reglages);
   const [aOuvrir, setAOuvrir] = useState<string | null>(null);
@@ -107,16 +115,22 @@ export function AlertesProvider({ children }: { children: ReactNode }) {
     if (!uid) return;
     setChargement(true);
     try {
-      const liste = await listerAlertes();
-      setAlertes(liste);
+      const r = await chargerAvecCache(uid, 'alertes', listerAlertes);
+      setAlertes(r.data);
+      setCache(r.cache);
+      setHorsLigne(false);
       setErreur(null);
-      await rattraper(liste);
+      if (!r.cache) await rattraper(r.data); // n'annoncer que des données fraîches
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'Chargement impossible');
+      if (e instanceof HorsLigneSansCache) setHorsLigne(true);
+      else setErreur(e instanceof Error ? e.message : 'Chargement impossible');
     } finally {
       setChargement(false);
     }
   }, [uid, rattraper]);
+
+  // Retour du réseau → alertes à jour (et badge de la cloche).
+  useAuRetourDuReseau(recharger);
 
   // Connecté : chargement, permission, temps réel. Déconnecté : on vide.
   useEffect(() => {
@@ -203,7 +217,7 @@ export function AlertesProvider({ children }: { children: ReactNode }) {
 
   return (
     <AlertesContext.Provider
-      value={{ alertes, nonLues, chargement, erreur, reglages, recharger, lire, toutLire, repondre, changerReglages }}>
+      value={{ alertes, nonLues, chargement, erreur, cache, horsLigne, reglages, recharger, lire, toutLire, repondre, changerReglages }}>
       {children}
     </AlertesContext.Provider>
   );

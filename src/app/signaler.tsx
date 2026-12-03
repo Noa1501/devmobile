@@ -17,15 +17,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from '@/components/faille/glass';
 import { LIEU_VIDE, LieuPicker, type LieuSaisi } from '@/components/faille/lieu-picker';
 import { ArrowIcon, CameraIcon, CategoryIcon, CloseIcon, ImageIcon } from '@/components/faille/icons';
+import { Sheet, SheetButton, SheetKicker, SheetText, SheetTitle } from '@/components/faille/sheet';
+import { chargerAvecCache } from '@/lib/cache';
 import { lireEquipement, listerEquipements } from '@/lib/equipements';
+import { mettreEnAttente } from '@/lib/file-attente';
+import { estErreurReseau, useEnLigne } from '@/lib/reseau';
 import { homeFor } from '@/lib/routes';
 import {
   CATEGORIES,
   creerSignalement,
   GRAVITES,
+  uuid,
   type Categorie,
   type EquipementCourt,
   type Gravite,
+  type NouveauSignalement,
 } from '@/lib/signalements';
 import { useAuth } from '@/providers/auth';
 import { fonts, useFaille } from '@/theme/faille';
@@ -51,6 +57,9 @@ export default function SignalerScreen() {
   const [parcourir, setParcourir] = useState(false);
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [enFile, setEnFile] = useState(false);
+  const enLigne = useEnLigne();
+  const uid = session?.user.id;
 
   function rattacher(e: EquipementCourt) {
     setEquip(e);
@@ -84,10 +93,11 @@ export default function SignalerScreen() {
     };
   }, [equipementId]);
 
-  // Registre chargé une fois : la recherche se fait ensuite sur le téléphone (instantanée).
+  // Registre chargé une fois (cache si hors ligne) : la recherche se fait ensuite sur le téléphone.
   useEffect(() => {
-    listerEquipements()
-      .then((l) =>
+    if (!uid) return;
+    chargerAvecCache(uid, 'equipements', listerEquipements)
+      .then(({ data: l }) =>
         setRegistre(
           l.map((e) => ({
             id: e.id, code: e.code, nom: e.nom, batiment: e.batiment, local: e.local,
@@ -96,7 +106,7 @@ export default function SignalerScreen() {
         ),
       )
       .catch((e) => setRegistreErreur(e instanceof Error ? e.message : 'Registre indisponible'));
-  }, []);
+  }, [uid]);
 
   if (!session) return <Redirect href={'/' as Href} />;
 
@@ -136,26 +146,39 @@ export default function SignalerScreen() {
   }
 
   async function envoyer() {
-    if (!valide || busy) return;
+    if (!valide || busy || !uid) return;
     setBusy(true);
     setErreur(null);
+    // Identifiant choisi ici : un renvoi depuis la file ne créera jamais de doublon.
+    const n: NouveauSignalement = {
+      id: uuid(),
+      categorie: cat,
+      gravite: grav,
+      note,
+      lieu: lieuSaisi.precision,
+      batiment: lieuSaisi.batiment,
+      etage: lieuSaisi.etage,
+      latitude: lieuSaisi.coord?.latitude ?? null,
+      longitude: lieuSaisi.coord?.longitude ?? null,
+      precision_m: lieuSaisi.precision_m,
+      equipement_id: equip?.id ?? null,
+      photoUri: photo,
+    };
     try {
-      await creerSignalement({
-        categorie: cat,
-        gravite: grav,
-        note,
-        lieu: lieuSaisi.precision,
-        batiment: lieuSaisi.batiment,
-        etage: lieuSaisi.etage,
-        latitude: lieuSaisi.coord?.latitude ?? null,
-        longitude: lieuSaisi.coord?.longitude ?? null,
-        precision_m: lieuSaisi.precision_m,
-        equipement_id: equip?.id ?? null,
-        photoUri: photo,
-      });
+      if (!enLigne) {
+        mettreEnAttente(uid, n);
+        setEnFile(true);
+        return;
+      }
+      await creerSignalement(n);
       fermer();
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : "Échec de l'envoi");
+      if (estErreurReseau(e)) {
+        mettreEnAttente(uid, n);
+        setEnFile(true);
+      } else {
+        setErreur(e instanceof Error ? e.message : "Échec de l'envoi");
+      }
     } finally {
       setBusy(false);
     }
@@ -410,6 +433,15 @@ export default function SignalerScreen() {
           </Pressable>
         </Glass>
       </KeyboardAvoidingView>
+
+      <Sheet visible={enFile} onClose={fermer}>
+        <SheetKicker>Hors ligne</SheetKicker>
+        <SheetTitle>Enregistré sur le téléphone</SheetTitle>
+        <SheetText>
+          Il sera envoyé automatiquement dès le retour du réseau. Tu le retrouves dans « Mes signalements ».
+        </SheetText>
+        <SheetButton label="OK" onPress={fermer} />
+      </Sheet>
     </View>
   );
 }

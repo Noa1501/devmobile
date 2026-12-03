@@ -10,6 +10,8 @@ import {
   resetBiometricLock,
 } from '@/lib/biometrics';
 import { supprimerMonCompte } from '@/lib/admin';
+import { viderCache } from '@/lib/cache';
+import { viderFile } from '@/lib/file-attente';
 import { secureStorage } from '@/lib/secure-storage';
 import { supabase } from '@/lib/supabase';
 
@@ -104,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    if (userId) viderCache(userId); // la file d'attente est gardée : signalements pas encore envoyés
     await resetBiometricLock();
     await supabase.auth.signOut();
   }
@@ -128,7 +131,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supprimerMonCompte(); // lève une erreur lisible si refusé
     const id = userId;
     await resetBiometricLock();
-    if (id) await secureStorage.removeItem(`gmao.alertes_vues.${id}`).catch(() => {});
+    if (id) {
+      await secureStorage.removeItem(`gmao.alertes_vues.${id}`).catch(() => {});
+      viderCache(id);
+      viderFile(id);
+    }
     await supabase.auth.signOut({ scope: 'local' });
   }
 

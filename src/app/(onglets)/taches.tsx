@@ -19,6 +19,9 @@ import {
   prendreSignalement,
   type Signalement,
 } from '@/lib/signalements';
+import { HorsLigne, InfoCache } from '@/components/faille/etat-donnees';
+import { chargerAvecCache, HorsLigneSansCache } from '@/lib/cache';
+import { useAuRetourDuReseau } from '@/lib/reseau';
 import { useAuth } from '@/providers/auth';
 import { fonts, useFaille } from '@/theme/faille';
 
@@ -53,17 +56,29 @@ export default function TachesScreen() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [prise, setPrise] = useState<string | null>(null);
 
-  const charger = useCallback(async (silencieux = false) => {
-    if (!silencieux) setChargement(true);
-    try {
-      setListe(await listerSignalements());
-      setErreur(null);
-    } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'Chargement impossible');
-    } finally {
-      setChargement(false);
-    }
-  }, []);
+  const [cache, setCache] = useState<Date | null>(null);
+  const [horsLigne, setHorsLigne] = useState(false);
+  const uid = session?.user.id;
+
+  const charger = useCallback(
+    async (silencieux = false) => {
+      if (!uid) return;
+      if (!silencieux) setChargement(true);
+      try {
+        const r = await chargerAvecCache(uid, 'signalements', listerSignalements);
+        setListe(r.data);
+        setCache(r.cache);
+        setHorsLigne(false);
+        setErreur(null);
+      } catch (e) {
+        if (e instanceof HorsLigneSansCache) setHorsLigne(true);
+        else setErreur(e instanceof Error ? e.message : 'Chargement impossible');
+      } finally {
+        setChargement(false);
+      }
+    },
+    [uid],
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -72,6 +87,9 @@ export default function TachesScreen() {
   );
 
   useEffect(() => ecouterSignalements(() => charger(true)), [charger]);
+
+  // Retour du réseau → liste à jour sans geste.
+  useAuRetourDuReseau(() => charger(true));
 
   if (!session) return <Redirect href={'/' as Href} />;
 
@@ -150,6 +168,7 @@ export default function TachesScreen() {
                   {erreur}
                 </Text>
               ) : null}
+              <InfoCache date={cache} />
 
               {/* Carte « En cours » */}
               {onglet === 'afaire' && enCours ? (
@@ -196,7 +215,9 @@ export default function TachesScreen() {
             </View>
           }
           ListEmptyComponent={
-            chargement ? null : (
+            horsLigne ? (
+              <HorsLigne />
+            ) : chargement ? null : (
               <Glass style={styles.vide}>
                 <Text style={[styles.empty, { color: c.muted }]}>{VIDE[onglet]}</Text>
               </Glass>

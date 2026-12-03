@@ -18,6 +18,7 @@ import { useEffect } from 'react';
 import { BandeauReseau } from '@/components/faille/bandeau-reseau';
 import { AlertesProvider } from '@/providers/alertes';
 import { AuthProvider } from '@/providers/auth';
+import { SynchroProvider } from '@/providers/synchro';
 import { useFaille } from '@/theme/faille';
 
 SplashScreen.preventAutoHideAsync();
@@ -45,11 +46,13 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={{ ...base, colors: { ...base.colors, background: c.bg } }}>
       <AuthProvider>
-        <AlertesProvider>
-          <StatusBar style={isDark ? 'light' : 'dark'} />
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }} />
-          <BandeauReseau />
-        </AlertesProvider>
+        <SynchroProvider>
+          <AlertesProvider>
+            <StatusBar style={isDark ? 'light' : 'dark'} />
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }} />
+            <BandeauReseau />
+          </AlertesProvider>
+        </SynchroProvider>
       </AuthProvider>
     </ThemeProvider>
   );

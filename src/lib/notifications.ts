@@ -106,3 +106,16 @@ export async function notifierResume(liste: Alerte[], r: Reglages): Promise<void
     trigger: Platform.OS === 'android' ? { channelId: CANAL } : null,
   });
 }
+
+/** « 2 signalements envoyés » après la synchronisation (respecte le réglage Notifications). */
+export async function notifierEnvoi(n: number): Promise<void> {
+  const r = await lireReglages();
+  if (!r.notifications) return;
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: n > 1 ? `${n} signalements envoyés` : 'Signalement envoyé',
+      body: n > 1 ? 'Ils étaient en attente de réseau.' : 'Il était en attente de réseau.',
+    },
+    trigger: Platform.OS === 'android' ? { channelId: CANAL } : null,
+  });
+}

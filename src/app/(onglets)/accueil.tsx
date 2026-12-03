@@ -7,10 +7,15 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CompteButton } from '@/components/faille/compte-button';
 import { Glass } from '@/components/faille/glass';
 import { NAV_BAR_ESPACE } from '@/components/faille/nav-bar';
-import { SignalementRow } from '@/components/faille/signalement-row';
+import { SignalementRow, titreSignalement } from '@/components/faille/signalement-row';
 import { SiteMap } from '@/components/faille/site-map';
-import { ecouterSignalements, listerSignalements, type Signalement } from '@/lib/signalements';
+import { HorsLigne, InfoCache } from '@/components/faille/etat-donnees';
+import { chargerAvecCache, HorsLigneSansCache } from '@/lib/cache';
+import { lieuTexte } from '@/lib/lieu';
+import { useAuRetourDuReseau, useEnLigne } from '@/lib/reseau';
+import { depuis, ecouterSignalements, listerSignalements, type Signalement } from '@/lib/signalements';
 import { useAuth } from '@/providers/auth';
+import { useSynchro } from '@/providers/synchro';
 import { fonts, useFaille } from '@/theme/faille';
 
 type Onglet = 'ouverts' | 'miens' | 'resolus';
@@ -36,18 +41,31 @@ export default function AccueilScreen() {
   const [onglet, setOnglet] = useState<Onglet>('ouverts');
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [cache, setCache] = useState<Date | null>(null);
+  const [horsLigne, setHorsLigne] = useState(false);
+  const uid = session?.user.id;
+  const { enAttente, envoyer, abandonner } = useSynchro();
+  const enLigne = useEnLigne();
 
-  const charger = useCallback(async (silencieux = false) => {
-    if (!silencieux) setChargement(true);
-    try {
-      setListe(await listerSignalements());
-      setErreur(null);
-    } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'Chargement impossible');
-    } finally {
-      setChargement(false);
-    }
-  }, []);
+  const charger = useCallback(
+    async (silencieux = false) => {
+      if (!uid) return;
+      if (!silencieux) setChargement(true);
+      try {
+        const r = await chargerAvecCache(uid, 'signalements', listerSignalements);
+        setListe(r.data);
+        setCache(r.cache);
+        setHorsLigne(false);
+        setErreur(null);
+      } catch (e) {
+        if (e instanceof HorsLigneSansCache) setHorsLigne(true);
+        else setErreur(e instanceof Error ? e.message : 'Chargement impossible');
+      } finally {
+        setChargement(false);
+      }
+    },
+    [uid],
+  );
 
   // Recharge à chaque retour sur l'écran (ex. après « Signaler »).
   useFocusEffect(
@@ -58,6 +76,9 @@ export default function AccueilScreen() {
 
   // Temps réel : un collègue signale ou un technicien prend en charge → liste à jour.
   useEffect(() => ecouterSignalements(() => charger(true)), [charger]);
+
+  // Retour du réseau → liste à jour sans geste.
+  useAuRetourDuReseau(() => charger(true));
 
   if (!session) return <Redirect href={'/' as Href} />;
 
@@ -117,10 +138,50 @@ export default function AccueilScreen() {
                   {erreur}
                 </Text>
               ) : null}
+              <InfoCache date={cache} />
+              {enAttente.length > 0 && onglet !== 'resolus' ? (
+                <View style={styles.attente}>
+                  <Text style={[styles.kicker, { color: c.text }]} accessibilityRole="header">
+                    ⏳ En attente d’envoi · {enAttente.length}
+                  </Text>
+                  {enAttente.map((e) => (
+                    <Glass key={e.id} style={styles.attenteCarte}>
+                      <Text style={[styles.attenteTitre, { color: c.text }]} numberOfLines={1}>
+                        {titreSignalement(e)}
+                      </Text>
+                      <Text style={[styles.kicker, { color: c.muted }]} numberOfLines={1}>
+                        {[lieuTexte({ batiment: e.batiment, etage: e.etage }), depuis(e.cree_le)]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </Text>
+                      {e.refus ? (
+                        <View style={styles.refus}>
+                          <Text style={[styles.kicker, styles.flex, { color: c.signal }]}>Refusé : {e.refus}</Text>
+                          <Pressable
+                            onPress={() => abandonner(e.id)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Abandonner ${titreSignalement(e)}`}>
+                            <Text style={[styles.lien, { color: c.accent }]}>Abandonner</Text>
+                          </Pressable>
+                        </View>
+                      ) : (
+                        <Text style={[styles.kicker, { color: c.muted }]}>Partira au retour du réseau</Text>
+                      )}
+                    </Glass>
+                  ))}
+                  {enLigne ? (
+                    <Pressable onPress={envoyer} accessibilityRole="button" style={styles.envoyerBtn}>
+                      <Text style={[styles.lien, { color: c.accent }]}>Envoyer maintenant</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
             </View>
           }
           ListEmptyComponent={
-            chargement ? null : (
+            horsLigne ? (
+              <HorsLigne />
+            ) : chargement ? null : (
               <Glass style={styles.vide}>
                 <Text style={[styles.empty, { color: c.muted }]}>{VIDE[onglet]}</Text>
               </Glass>
@@ -152,6 +213,12 @@ const Espace = () => <View style={styles.espace} />;
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
+  attente: { marginTop: 14, gap: 8 },
+  attenteCarte: { borderRadius: 18, padding: 14, gap: 4, borderStyle: 'dashed' },
+  attenteTitre: { fontFamily: fonts.bodyBold, fontSize: 16 },
+  refus: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
+  lien: { fontFamily: fonts.bodyBold, fontSize: 15, paddingVertical: 10 },
+  envoyerBtn: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
   scroll: { paddingHorizontal: 22, paddingTop: 16 },
   topRow: { marginTop: 8, flexDirection: 'row', justifyContent: 'flex-end' },
   title: { marginTop: 14, fontFamily: fonts.title, fontSize: 52, lineHeight: 52, textTransform: 'uppercase' },

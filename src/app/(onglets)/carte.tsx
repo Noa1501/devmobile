@@ -9,7 +9,9 @@ import { Glass } from '@/components/faille/glass';
 import { NAV_BAR_ESPACE } from '@/components/faille/nav-bar';
 import { titreSignalement } from '@/components/faille/signalement-row';
 import { etageLabel, REGION_DEFAUT, zoomSur, type Coord } from '@/lib/lieu';
+import { chargerAvecCache, dateCacheTexte } from '@/lib/cache';
 import { autoriserPosition, positionActuelle } from '@/lib/position';
+import { useAuRetourDuReseau } from '@/lib/reseau';
 import {
   CATEGORIES,
   depuis,
@@ -52,15 +54,19 @@ export default function CarteScreen() {
   const [localise, setLocalise] = useState(false);
   const filtreChange = useRef(false);
 
+  const uid = session?.user.id;
   const charger = useCallback(async () => {
+    if (!uid) return;
     try {
-      setListe(await listerSignalements());
+      const r = await chargerAvecCache(uid, 'signalements', listerSignalements);
+      setListe(r.data);
+      setMessage(r.cache ? `Hors ligne · données du ${dateCacheTexte(r.cache)}` : null);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Chargement impossible');
     } finally {
       setChargement(false);
     }
-  }, []);
+  }, [uid]);
 
   useFocusEffect(
     useCallback(() => {
@@ -68,6 +74,9 @@ export default function CarteScreen() {
     }, [charger]),
   );
   useEffect(() => ecouterSignalements(charger), [charger]);
+
+  // Retour du réseau → épingles à jour.
+  useAuRetourDuReseau(charger);
 
   // Ta position réelle : point bleu + cadrage de départ.
   const [ici, setIci] = useState<Coord | null>(null);

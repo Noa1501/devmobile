@@ -12,6 +12,9 @@ import { SiteMap } from '@/components/faille/site-map';
 import { ETAT_LABEL, listerEquipements, type Equipement } from '@/lib/equipements';
 import { etageLabel } from '@/lib/lieu';
 import type { Categorie } from '@/lib/signalements';
+import { HorsLigne, InfoCache } from '@/components/faille/etat-donnees';
+import { chargerAvecCache, HorsLigneSansCache } from '@/lib/cache';
+import { useAuRetourDuReseau } from '@/lib/reseau';
 import { useAuth } from '@/providers/auth';
 import { fonts, useFaille } from '@/theme/faille';
 
@@ -40,31 +43,45 @@ function moisAn(iso: string | null) {
 export default function RegistreScreen() {
   const { c } = useFaille();
   const insets = useSafeAreaInsets();
-  const { profile } = useAuth();
+  const { session, profile } = useAuth();
 
   const [liste, setListe] = useState<Equipement[]>([]);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
   const [recherche, setRecherche] = useState('');
   const [filtre, setFiltre] = useState<Filtre>('all');
+  const [cache, setCache] = useState<Date | null>(null);
+  const [horsLigne, setHorsLigne] = useState(false);
+  const uid = session?.user.id;
 
-  const charger = useCallback(async (silencieux = false) => {
-    if (!silencieux) setChargement(true);
-    try {
-      setListe(await listerEquipements());
-      setErreur(null);
-    } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'Chargement impossible');
-    } finally {
-      setChargement(false);
-    }
-  }, []);
+  const charger = useCallback(
+    async (silencieux = false) => {
+      if (!uid) return;
+      if (!silencieux) setChargement(true);
+      try {
+        const r = await chargerAvecCache(uid, 'equipements', listerEquipements);
+        setListe(r.data);
+        setCache(r.cache);
+        setHorsLigne(false);
+        setErreur(null);
+      } catch (e) {
+        if (e instanceof HorsLigneSansCache) setHorsLigne(true);
+        else setErreur(e instanceof Error ? e.message : 'Chargement impossible');
+      } finally {
+        setChargement(false);
+      }
+    },
+    [uid],
+  );
 
   useFocusEffect(
     useCallback(() => {
       charger(true);
     }, [charger]),
   );
+
+  // Retour du réseau → liste à jour sans geste.
+  useAuRetourDuReseau(() => charger(true));
 
   const peutAjouter = profile?.role === 'technicien' || profile?.role === 'admin';
   const q = simple(recherche.trim());
@@ -165,10 +182,13 @@ export default function RegistreScreen() {
                 {erreur}
               </Text>
             ) : null}
+            <InfoCache date={cache} />
             </View>
           }
           ListEmptyComponent={
-            chargement ? null : (
+            horsLigne ? (
+              <HorsLigne />
+            ) : chargement ? null : (
               <Glass style={styles.vide}>
                 <Text style={[styles.empty, { color: c.muted }]}>
                   {liste.length === 0 ? 'Aucun matériel enregistré.' : 'Aucun résultat.'}

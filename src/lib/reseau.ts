@@ -1,4 +1,5 @@
 import { useNetworkState } from 'expo-network';
+import { useEffect, useRef } from 'react';
 
 /**
  * true si le téléphone a accès à Internet.
@@ -13,4 +14,20 @@ export function useEnLigne(): boolean {
 export function estErreurReseau(e: unknown): boolean {
   const m = (e instanceof Error ? e.message : String(e ?? '')).toLowerCase();
   return /network request failed|failed to fetch|network ?error|fetch failed|timeout|timed out|impossible de joindre/.test(m);
+}
+
+/** Lance fn quand le réseau revient après une coupure (pas à l'ouverture de l'écran). */
+export function useAuRetourDuReseau(fn: () => void) {
+  const enLigne = useEnLigne();
+  const coupe = useRef(false);
+  useEffect(() => {
+    if (!enLigne) {
+      coupe.current = true;
+      return;
+    }
+    if (coupe.current) {
+      coupe.current = false;
+      fn();
+    }
+  }, [enLigne, fn]);
 }

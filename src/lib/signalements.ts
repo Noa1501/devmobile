@@ -144,19 +144,24 @@ export async function urlPhoto(path: string): Promise<string | null> {
 }
 
 // ── Écriture ──
-export async function envoyerPhoto(uri: string): Promise<string> {
+export async function envoyerPhoto(uri: string, nom?: string): Promise<string> {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error('Session expirée, reconnectez-vous.');
   const bytes = await new File(uri).bytes();
-  const path = `${u.user.id}/${Date.now()}.jpg`;
+  const path = `${u.user.id}/${nom ?? Date.now()}.jpg`;
   const { error } = await supabase.storage
     .from('photos')
     .upload(path, bytes, { contentType: 'image/jpeg', upsert: false });
-  erreur(error);
+  // Déjà envoyée lors d'un essai précédent : on la garde.
+  if (error && !(nom && /exist|duplicate/i.test(error.message))) erreur(error);
   return path;
 }
 
 export type NouveauSignalement = {
+  /** Identifiant choisi par le téléphone : renvoyer deux fois = un seul signalement. */
+  id?: string;
+  /** Heure réelle du signalement (s'il a attendu le réseau). */
+  cree_le?: string;
   categorie: Categorie;
   gravite: Gravite;
   note?: string;
@@ -170,12 +175,22 @@ export type NouveauSignalement = {
   photoUri?: string | null;
 };
 
+/** Identifiant UUID v4 (anti-doublon, pas de sécurité en jeu). */
+export function uuid(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
+    const r = (Math.random() * 16) | 0;
+    return (ch === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
 export async function creerSignalement(n: NouveauSignalement): Promise<Signalement> {
-  const photo_path = n.photoUri ? await envoyerPhoto(n.photoUri) : null;
+  const photo_path = n.photoUri ? await envoyerPhoto(n.photoUri, n.id) : null;
   const { data: u } = await supabase.auth.getUser();
   const { data, error } = await supabase
     .from('signalements')
     .insert({
+      ...(n.id ? { id: n.id } : {}),
+      ...(n.cree_le ? { created_at: n.cree_le } : {}),
       categorie: n.categorie,
       gravite: n.gravite,
       note: n.note?.trim() || null,
@@ -191,6 +206,11 @@ export async function creerSignalement(n: NouveauSignalement): Promise<Signaleme
     })
     .select(COLONNES)
     .single();
+  // Déjà arrivé lors d'un essai précédent (réponse perdue) : c'est un succès.
+  if (error?.code === '23505' && n.id) {
+    const deja = await lireSignalement(n.id);
+    if (deja) return deja;
+  }
   erreur(error);
   return data as Signalement;
 }

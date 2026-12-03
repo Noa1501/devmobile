@@ -23,6 +23,7 @@ import {
 } from '@/lib/biometrics';
 import { etatPermission, notificationTest, type EtatPermission } from '@/lib/notifications';
 import { depuis } from '@/lib/signalements';
+import { HorsLigne, InfoCache } from '@/components/faille/etat-donnees';
 import { useAlertes } from '@/providers/alertes';
 import { useAuth } from '@/providers/auth';
 import { fonts, useFaille } from '@/theme/faille';
@@ -95,8 +96,20 @@ export default function AlertesScreen() {
   const { c } = useFaille();
   const insets = useSafeAreaInsets();
   const { profile } = useAuth();
-  const { alertes, nonLues, chargement, erreur, reglages, recharger, lire, toutLire, repondre, changerReglages } =
-    useAlertes();
+  const {
+    alertes,
+    nonLues,
+    chargement,
+    erreur,
+    cache,
+    horsLigne,
+    reglages,
+    recharger,
+    lire,
+    toutLire,
+    repondre,
+    changerReglages,
+  } = useAlertes();
 
   const [kind, setKind] = useState<BioKind>('none');
   const [bio, setBio] = useState(false);
@@ -308,10 +321,13 @@ export default function AlertesScreen() {
                   {erreur}
                 </Text>
               ) : null}
+              <InfoCache date={cache} />
             </View>
           }
           ListEmptyComponent={
-            chargement ? null : (
+            horsLigne ? (
+              <HorsLigne />
+            ) : chargement ? null : (
               <Glass style={styles.card}>
                 <Text style={[styles.vide, { color: c.muted }]}>Aucune alerte pour l&apos;instant.</Text>
               </Glass>
