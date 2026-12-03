@@ -42,11 +42,34 @@ Deno.serve(async (req) => {
     .select('role, actif')
     .eq('id', me.id)
     .single();
+  const body = await req.json().catch(() => ({}));
+
+  // Supprimer SON compte : ouvert à tout utilisateur connecté.
+  // L'id vient du jeton vérifié (me.id), jamais du corps : on ne peut supprimer que soi-même.
+  if (body.action === 'supprimer_moi') {
+    if (myProfile?.role === 'admin' && myProfile.actif) {
+      const { count } = await admin
+        .from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('role', 'admin')
+        .eq('actif', true);
+      if ((count ?? 0) <= 1) {
+        return json(
+          { error: 'Tu es le dernier administrateur : nomme un autre admin avant de supprimer ton compte.' },
+          400,
+        );
+      }
+    }
+    // Supprime l'utilisateur Auth → profil supprimé en cascade → données anonymisées (06_suppression_compte.sql).
+    const { error } = await admin.auth.admin.deleteUser(me.id);
+    if (error) return json({ error: error.message }, 400);
+    return json({ ok: true });
+  }
+
+  // Toutes les autres actions : réservées aux administrateurs actifs.
   if (!myProfile || myProfile.role !== 'admin' || !myProfile.actif) {
     return json({ error: 'Réservé aux administrateurs' }, 403);
   }
-
-  const body = await req.json().catch(() => ({}));
 
   try {
     switch (body.action) {

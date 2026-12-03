@@ -8,11 +8,12 @@ import {
   SheetText,
   SheetTitle,
 } from '@/components/faille/sheet';
+import { bioErreur, signer } from '@/lib/biometrics';
 import { supabase } from '@/lib/supabase';
 import { useAuth, type Role } from '@/providers/auth';
 
 /** 'compte' = menu (Se déconnecter / Changer de compte), puis confirmation. */
-export type CompteAction = 'compte' | 'logout' | 'switch' | 'password' | 'quitter';
+export type CompteAction = 'compte' | 'logout' | 'switch' | 'password' | 'quitter' | 'supprimer';
 type Confirmation = Exclude<CompteAction, 'compte'>;
 
 type Props = {
@@ -46,6 +47,15 @@ const TEXTES: Record<Confirmation, { titre: string; texte: string; bouton: strin
     bouton: 'Quitter',
     fort: true,
   },
+  supprimer: {
+    titre: 'Supprimer ton compte ?',
+    texte:
+      'Ton compte, ton nom et ton email seront effacés définitivement. ' +
+      'Tes signalements et interventions restent pour l’historique du matériel, marqués « Compte supprimé ». ' +
+      'C’est irréversible.',
+    bouton: 'Supprimer définitivement',
+    fort: true,
+  },
 };
 
 const ROLE_LABEL: Record<Role, string> = {
@@ -56,7 +66,7 @@ const ROLE_LABEL: Record<Role, string> = {
 
 /** Menu du compte et confirmations (se déconnecter, changer de compte, quitter…). */
 export function ConfirmCompte({ action, onClose }: Props) {
-  const { profile, logout, signOut } = useAuth();
+  const { profile, logout, signOut, supprimerCompte } = useAuth();
   const [choix, setChoix] = useState<Confirmation | null>(null);
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -90,7 +100,16 @@ export function ConfirmCompte({ action, onClose }: Props) {
     setBusy(true);
     setErreur(null);
     try {
-      if (etape === 'logout') await logout();
+      if (etape === 'supprimer') {
+        // Confirmation forte : empreinte / visage, ou code du téléphone.
+        const r = await signer('Confirmer la suppression du compte');
+        const pasDeVerrou = !r.ok && ['not_enrolled', 'passcode_not_set', 'not_available'].includes(r.error ?? '');
+        if (!r.ok && !pasDeVerrou) {
+          if (!r.cancelled) setErreur(bioErreur(r.error));
+          return;
+        }
+        await supprimerCompte();
+      } else if (etape === 'logout') await logout();
       else if (etape === 'password') await supabase.auth.signOut(); // garde le choix biométrique
       else await signOut(); // switch, quitter : tout est effacé
       fermer();
@@ -110,6 +129,7 @@ export function ConfirmCompte({ action, onClose }: Props) {
           {profile ? <SheetText>{ROLE_LABEL[profile.role]}</SheetText> : null}
           <SheetButton label="Se déconnecter" variant="glass" onPress={() => choisir('logout')} />
           <SheetButton label="Changer de compte" variant="glass" onPress={() => choisir('switch')} />
+          <SheetButton label="Supprimer mon compte…" variant="plain" onPress={() => choisir('supprimer')} />
           <SheetButton label="Annuler" variant="plain" onPress={fermer} />
         </>
       ) : (

@@ -49,7 +49,8 @@ export type Signalement = {
   precision_m: number | null;
   photo_path: string | null;
   statut: Statut;
-  auteur_id: string;
+  /** null = compte supprimé (données anonymisées). */
+  auteur_id: string | null;
   technicien_id: string | null;
   created_at: string;
   pris_le: string | null;

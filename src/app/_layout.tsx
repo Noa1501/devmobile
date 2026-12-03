@@ -15,6 +15,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { BandeauReseau } from '@/components/faille/bandeau-reseau';
 import { AlertesProvider } from '@/providers/alertes';
 import { AuthProvider } from '@/providers/auth';
 import { useFaille } from '@/theme/faille';
@@ -47,6 +48,7 @@ export default function RootLayout() {
         <AlertesProvider>
           <StatusBar style={isDark ? 'light' : 'dark'} />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }} />
+          <BandeauReseau />
         </AlertesProvider>
       </AuthProvider>
     </ThemeProvider>

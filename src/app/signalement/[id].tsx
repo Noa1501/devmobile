@@ -163,7 +163,7 @@ export default function SignalementScreen() {
   const cat = CATEGORIES.find((k) => k.k === s.categorie);
   const grav = GRAVITES.find((g) => g.k === s.gravite);
   const nb = s.confirmations[0]?.count ?? 0;
-  const nom = (uid: string | null) => (uid ? (noms.get(uid) ?? '—') : '—');
+  const nom = (uid: string | null) => (uid ? (noms.get(uid) ?? '—') : 'Compte supprimé');
 
   const lignes: { label: string; valeur: string; icone?: boolean; fort?: boolean }[] = [
     { label: 'Catégorie', valeur: cat?.label ?? s.categorie, icone: true },

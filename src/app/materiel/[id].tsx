@@ -119,7 +119,7 @@ export default function MaterielScreen() {
   const lieuIncomplet = !e.etage || !coord;
   const anomalies = h?.anomalies ?? 0;
   const ouvert = h?.evenements.find((v) => v.type === 'signalement' && v.statut !== 'resolu');
-  const nom = (uid: string) => noms.get(uid) ?? '—';
+  const nom = (uid: string | null) => (uid ? (noms.get(uid) ?? '—') : 'Compte supprimé');
 
   const badge =
     anomalies > 0

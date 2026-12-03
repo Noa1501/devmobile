@@ -101,7 +101,7 @@ export default function ClotureScreen() {
       setS(r);
       if (r) {
         const noms = await chargerAnnuaire().catch(() => new Map<string, string>());
-        setAuteur(noms.get(r.auteur_id) ?? null);
+        setAuteur(r.auteur_id ? (noms.get(r.auteur_id) ?? null) : 'Compte supprimé');
         if (r.photo_path) setPhoto(await urlPhoto(r.photo_path));
       }
     } catch (e) {

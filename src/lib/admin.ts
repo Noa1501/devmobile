@@ -46,3 +46,8 @@ export function modifierCompte(id: string, changes: { role?: Role; actif?: boole
 export function reinitialiserMotDePasse(id: string) {
   return appeler<{ motDePasse: string }>({ action: 'reinitialiser', id });
 }
+
+/** Supprime le compte de l'utilisateur connecté (et uniquement le sien). */
+export function supprimerMonCompte() {
+  return appeler<{ ok: true }>({ action: 'supprimer_moi' });
+}

@@ -9,6 +9,8 @@ import {
   marquerConnexionMotDePasse,
   resetBiometricLock,
 } from '@/lib/biometrics';
+import { supprimerMonCompte } from '@/lib/admin';
+import { secureStorage } from '@/lib/secure-storage';
 import { supabase } from '@/lib/supabase';
 
 export type Role = 'signaleur' | 'technicien' | 'admin'; // NOUVEAU : admin
@@ -30,6 +32,7 @@ type AuthState = {
   signIn: (email: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   logout: () => Promise<void>; // verrouille si biométrie active, sinon déconnexion complète
+  supprimerCompte: () => Promise<void>; // suppression définitive du compte connecté
   changePassword: (nouveau: string) => Promise<string | null>; // NOUVEAU
   refreshProfile: () => Promise<void>; // NOUVEAU
 };
@@ -120,6 +123,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signOut();
   }
 
+  /** Suppression définitive : serveur, puis nettoyage du téléphone, puis retour à la connexion. */
+  async function supprimerCompte() {
+    await supprimerMonCompte(); // lève une erreur lisible si refusé
+    const id = userId;
+    await resetBiometricLock();
+    if (id) await secureStorage.removeItem(`gmao.alertes_vues.${id}`).catch(() => {});
+    await supabase.auth.signOut({ scope: 'local' });
+  }
+
   // NOUVEAU : relire le profil à la demande.
   async function refreshProfile() {
     if (userId) setProf({ forId: userId, data: await fetchProfile(userId) });
@@ -152,6 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signIn,
         signOut,
         logout,
+        supprimerCompte,
         changePassword,
         refreshProfile,
       }}>

@@ -82,7 +82,7 @@ export type Evenement =
       note: string | null;
       categorie: Categorie;
       statut: Statut;
-      par: string; // auteur
+      par: string | null; // auteur (null = compte supprimé)
     }
   | {
       type: 'intervention';
@@ -91,7 +91,7 @@ export type Evenement =
       action: Action;
       pieces: Piece[];
       note: string | null;
-      par: string; // technicien qui a signé
+      par: string | null; // technicien qui a signé (null = compte supprimé)
       signalement_id: string | null;
     }
   | { type: 'service'; id: 'service'; date: string };
