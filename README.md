@@ -5,13 +5,6 @@ Un agent photographie un problème, l'app le situe (GPS + **étage**), un techni
 
 > Projet M2 Dev Mobile — Expo SDK 57 · Expo Router · Supabase · TypeScript
 
-<p>
-  <img src="docs/ecran-liste.png" width="200" alt="Liste des signalements">
-  <img src="docs/ecran-signaler.png" width="200" alt="Signaler une anomalie">
-  <img src="docs/ecran-guidage.png" width="200" alt="Guidage vers l'anomalie">
-  <img src="docs/ecran-carte.png" width="200" alt="Carte des anomalies">
-</p>
-
 ---
 
 ## Fonctionnalités

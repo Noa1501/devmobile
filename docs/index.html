@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signalement GMAO</title>
+  <meta name="description" content="Signaler une anomalie en 20 secondes, guider le technicien jusqu'au bon étage.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@800;900&family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #EEF2EC; --surface: #FFFFFF; --text: #12302A; --muted: #3E524A;
+      --line: rgba(18,48,42,.15); --accent: #C23E17; --on-accent: #FFFFFF; --signal: #FFD400; --on-signal: #111;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0F2A24; --surface: #163830; --text: #F1EBDD; --muted: #BCC8C0;
+        --line: rgba(241,235,221,.16); --accent: #FF7448; --on-accent: #111;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; font-size: 18px; line-height: 1.55;
+    }
+    a { color: var(--accent); }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+    header { padding: 24px 0; display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-family: 'Big Shoulders', sans-serif; font-weight: 900; font-size: 34px; letter-spacing: .5px; }
+    .logo span { color: var(--signal); }
+    nav a { margin-left: 18px; color: var(--text); text-decoration: none; font-weight: 600; }
+    .hero { padding: 56px 0 40px; }
+    h1, h2 { font-family: 'Big Shoulders', sans-serif; text-transform: uppercase; line-height: .95; margin: 0 0 16px; }
+    h1 { font-size: clamp(48px, 9vw, 96px); font-weight: 900; }
+    h1 em { font-style: normal; background: var(--signal); color: var(--on-signal); padding: 0 .12em; }
+    h2 { font-size: 44px; font-weight: 800; margin-top: 64px; }
+    .lead { font-size: 21px; color: var(--muted); max-width: 640px; }
+    .btns { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+    .btn {
+      display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 26px;
+      font-weight: 700; text-decoration: none; border: 1.5px solid var(--line); color: var(--text);
+    }
+    .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    .ecrans { display: flex; gap: 16px; overflow-x: auto; padding: 8px 0 16px; }
+    .ecrans img { width: 220px; flex: none; border-radius: 28px; border: 1px solid var(--line); background: var(--surface); }
+    .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .carte { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 22px; }
+    .carte h3 { margin: 0 0 8px; font-size: 22px; }
+    .carte p { margin: 0; color: var(--muted); }
+    .pastille { display: inline-block; background: var(--signal); color: var(--on-signal); font-weight: 700; border-radius: 10px; padding: 2px 10px; font-size: 15px; margin-bottom: 10px; }
+    ul.natif { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+    ul.natif li { border: 1.5px solid var(--line); border-radius: 20px; padding: 8px 16px; font-weight: 600; }
+    footer { margin: 80px 0 40px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 16px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo" aria-label="GMAO">GMAO<span>.</span></div>
+      <nav>
+        <a href="https://github.com/Noa1501/devmobile">Code</a>
+        <a href="confidentialite.html">Confidentialité</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <h1>Signaler.<br>Trouver.<br><em>Réparer.</em></h1>
+      <p class="lead">
+        Une photo, la position et l'étage : l'anomalie est signalée en 20 secondes.
+        Le technicien est alerté, se fait guider jusqu'au bon étage et clôture en signant avec son empreinte.
+      </p>
+      <div class="btns">
+        <a class="btn primary" href="https://github.com/Noa1501/devmobile/releases/latest">Télécharger l'APK Android</a>
+        <a class="btn" href="https://github.com/Noa1501/devmobile">Voir le code</a>
+      </div>
+    </section>
+
+    <div class="ecrans" role="list" aria-label="Captures d'écran">
+      <img role="listitem" src="ecran-liste.png" alt="Liste des signalements ouverts">
+      <img role="listitem" src="ecran-signaler.png" alt="Formulaire pour signaler une anomalie, avec photo et étage">
+      <img role="listitem" src="ecran-guidage.png" alt="Guidage par flèche vers l'anomalie">
+      <img role="listitem" src="ecran-carte.png" alt="Carte satellite des anomalies">
+    </div>
+
+    <h2>Pour chaque rôle</h2>
+    <div class="grille">
+      <div class="carte">
+        <span class="pastille">Signaleur</span>
+        <h3>Signaler en 20 secondes</h3>
+        <p>Photo, position GPS, zone et étage exact. Même sans réseau : le signalement part tout seul au retour de la connexion.</p>
+      </div>
+      <div class="carte">
+        <span class="pastille">Technicien</span>
+        <h3>Trouver, réparer, signer</h3>
+        <p>Alerte en temps réel, guidage façon AirTag jusqu'au bon étage, clôture signée par empreinte, registre du matériel.</p>
+      </div>
+      <div class="carte">
+        <span class="pastille">Admin</span>
+        <h3>Gérer l'équipe</h3>
+        <p>Création des comptes avec mot de passe provisoire, réinitialisation, désactivation.</p>
+      </div>
+    </div>
+
+    <h2>Le téléphone au service du terrain</h2>
+    <ul class="natif">
+      <li>Appareil photo</li>
+      <li>GPS + boussole</li>
+      <li>Notifications</li>
+      <li>Empreinte / Face ID</li>
+      <li>Vibrations de guidage</li>
+      <li>Mode hors-ligne</li>
+      <li>Mode sombre</li>
+      <li>Lecteur d'écran</li>
+    </ul>
+
+    <footer>
+      Projet étudiant M1 — Expo · React Native · Supabase.
+      <a href="confidentialite.html">Politique de confidentialité</a> ·
+      <a href="https://github.com/Noa1501/devmobile">GitHub</a>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Confidentialité — Signalement GMAO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@800;900&family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg: #EEF2EC; --surface: #FFFFFF; --text: #12302A; --muted: #3E524A; --line: rgba(18,48,42,.15); --accent: #C23E17; --signal: #FFD400; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0F2A24; --surface: #163830; --text: #F1EBDD; --muted: #BCC8C0; --line: rgba(241,235,221,.16); --accent: #FF7448; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; font-size: 18px; line-height: 1.6; }
+    a { color: var(--accent); }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px 60px; }
+    header { padding: 24px 0; }
+    .logo { font-family: 'Big Shoulders', sans-serif; font-weight: 900; font-size: 30px; text-decoration: none; color: var(--text); }
+    .logo span { color: var(--signal); }
+    h1, h2 { font-family: 'Big Shoulders', sans-serif; text-transform: uppercase; line-height: 1; }
+    h1 { font-size: clamp(40px, 8vw, 64px); font-weight: 900; margin: 24px 0 8px; }
+    h2 { font-size: 30px; font-weight: 800; margin: 40px 0 12px; }
+    .maj { color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 16px; overflow: hidden; font-size: 16px; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-weight: 700; }
+    .a-completer { background: var(--signal); color: #111; padding: 0 6px; border-radius: 6px; font-weight: 700; }
+    footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 16px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header><a class="logo" href="index.html">GMAO<span>.</span></a></header>
+
+    <h1>Politique de confidentialité</h1>
+    <p class="maj">Dernière mise à jour : décembre 2026</p>
+    <p>Cette page explique quelles données l'application <strong>Signalement GMAO</strong> collecte, pourquoi, et quels sont vos droits.
+      L'application est un <strong>projet étudiant</strong> (M1) ; elle n'affiche aucune publicité et ne revend aucune donnée.</p>
+
+    <h2>Responsable</h2>
+    <p>Le développeur du projet (dépôt <a href="https://github.com/Noa1501/devmobile">Noa1501/devmobile</a>).
+      Contact : <span class="a-completer">[À compléter]</span> via les <a href="https://github.com/Noa1501/devmobile/issues">Issues du dépôt GitHub</a>.</p>
+
+    <h2>Données collectées</h2>
+    <table>
+      <tr><th>Données</th><th>Pourquoi</th><th>Base légale</th></tr>
+      <tr><td><strong>Compte</strong> : nom, email, rôle (signaleur, technicien, admin)</td><td>Se connecter, afficher qui a signalé ou réparé</td><td>Intérêt légitime de l'organisation (gestion de la maintenance)</td></tr>
+      <tr><td><strong>Signalements</strong> : photo, catégorie, gravité, note, zone, étage, précision du lieu</td><td>Décrire l'anomalie pour qu'elle soit réparée</td><td>Intérêt légitime</td></tr>
+      <tr><td><strong>Position GPS</strong>, uniquement au moment où vous signalez ou demandez un guidage</td><td>Situer l'anomalie et guider le technicien</td><td>Votre accord (permission du téléphone, révocable)</td></tr>
+      <tr><td><strong>Interventions</strong> : date, actions, pièces, signature</td><td>Historique de maintenance du matériel</td><td>Intérêt légitime</td></tr>
+    </table>
+    <p>L'application <strong>ne suit pas votre position en continu</strong> : elle ne la lit que lorsque l'écran concerné est ouvert, et jamais en arrière-plan.
+      Elle n'utilise <strong>ni micro, ni contacts, ni traceurs publicitaires</strong>.</p>
+
+    <h2>Sur votre téléphone</h2>
+    <ul>
+      <li>Votre session de connexion est stockée <strong>chiffrée</strong> par le système (Android Keystore / iOS Keychain).</li>
+      <li>Votre empreinte ou votre visage <strong>ne quittent jamais le téléphone</strong> : l'application reçoit seulement « reconnu » ou « non reconnu ».</li>
+      <li>Une copie des listes et les signalements faits sans réseau sont gardés dans le dossier privé de l'application, et effacés à la déconnexion ou à la suppression du compte.</li>
+      <li>La sauvegarde automatique Android de ces données est désactivée.</li>
+    </ul>
+
+    <h2>Où sont les données</h2>
+    <p>Sur les serveurs de <strong>Supabase</strong> (base de données, comptes, photos), région <span class="a-completer">[À compléter]</span>.
+      Les photos sont dans un espace <strong>privé</strong>, lisibles seulement par les membres connectés, via des liens valables une heure.
+      Les échanges sont chiffrés (HTTPS).</p>
+    <p>Les fonds de carte sont fournis par <strong>Google Maps</strong>, qui reçoit les requêtes d'affichage de la carte.</p>
+
+    <h2>Qui peut voir quoi</h2>
+    <p>Seuls les membres connectés de l'organisation voient les signalements et le matériel. Chacun ne voit que ses propres alertes.
+      Les droits sont vérifiés par le serveur, pas seulement par l'application. Aucune donnée n'est transmise à des tiers en dehors des prestataires ci-dessus.</p>
+
+    <h2>Durée de conservation</h2>
+    <ul>
+      <li><strong>Compte</strong> : jusqu'à sa suppression (par vous ou par un administrateur).</li>
+      <li><strong>Signalements et interventions</strong> : conservés pour l'historique de maintenance du matériel. À la suppression d'un compte, ils sont <strong>anonymisés</strong> (« Compte supprimé »).</li>
+    </ul>
+
+    <h2>Vos droits</h2>
+    <p>Vous pouvez demander l'accès à vos données, leur rectification, leur effacement, ou vous opposer à leur traitement (RGPD, articles 15 à 21).</p>
+    <ul>
+      <li><strong>Supprimer votre compte</strong> directement dans l'application : menu du compte → « Supprimer mon compte… ».</li>
+      <li><strong>Retirer l'accès à la position, à l'appareil photo ou aux notifications</strong> à tout moment dans les réglages du téléphone.</li>
+      <li>Pour toute autre demande : voir « Responsable » ci-dessus.</li>
+      <li>Vous pouvez aussi adresser une réclamation à la <a href="https://www.cnil.fr/fr/plaintes">CNIL</a>.</li>
+    </ul>
+
+    <footer><a href="index.html">← Retour à l'accueil</a></footer>
+  </div>
+</body>
+</html>
