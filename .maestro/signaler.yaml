@@ -1,0 +1,47 @@
+# Test de bout en bout : un signaleur se connecte et crée un signalement.
+# Lancer (APK installé, téléphone ou émulateur branché) :
+#   maestro test .maestro/signaler.yaml -e EMAIL=signaleur@demo.fr -e MDP=motdepasse
+appId: com.anonymous.gmao_mobile
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+
+# 1. Connexion
+- tapOn: "prenom.nom@site.fr"
+- inputText: ${EMAIL}
+- tapOn: "••••••••"
+- inputText: ${MDP}
+- hideKeyboard
+- tapOn: "Se connecter"
+
+# 2. Proposition de biométrie : on la refuse pour le test
+- runFlow:
+    when:
+      visible: "Plus tard"
+    commands:
+      - tapOn: "Plus tard"
+
+- assertVisible: "Signalements"
+
+# 3. Nouveau signalement : zone, étage, note
+- tapOn: "Nouveau signalement"
+- scrollUntilVisible:
+    element: "Atelier"
+    direction: DOWN
+- tapOn: "Atelier"
+- scrollUntilVisible:
+    element: "RDC"
+    direction: DOWN
+- tapOn: "RDC"
+- scrollUntilVisible:
+    element: "Une note ?"
+    direction: DOWN
+- tapOn: "Une note ?"
+- inputText: "Test E2E Maestro"
+- hideKeyboard
+- tapOn: "Envoyer"
+
+# 4. Il apparaît dans la liste
+- assertVisible: "Test E2E Maestro"
