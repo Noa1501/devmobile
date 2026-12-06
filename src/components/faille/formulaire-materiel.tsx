@@ -12,7 +12,7 @@ import { SiteMap } from '@/components/faille/site-map';
 import { creerEquipement, lireEquipement, modifierEquipement } from '@/lib/equipements';
 import { CATEGORIES, urlPhoto, type Categorie } from '@/lib/signalements';
 import { useAuth } from '@/providers/auth';
-import { fonts, useFaille } from '@/theme/faille';
+import { CIBLE, fonts, useFaille } from '@/theme/faille';
 
 /** « 0319 » → « 03/19 », « 032019 » → « 03/2019 » */
 function formaterMois(t: string) {
@@ -198,7 +198,7 @@ export function FormulaireMateriel({ id }: { id?: string }) {
         <View style={styles.photoRow}>
           {vignette ? (
             <View>
-              <Image source={{ uri: vignette }} style={styles.vignette} contentFit="cover" />
+              <Image source={{ uri: vignette }} style={styles.vignette} contentFit="cover" accessibilityLabel="Photo du matériel" />
               <Pressable
                 onPress={retirerPhoto}
                 accessibilityRole="button"
@@ -237,6 +237,7 @@ export function FormulaireMateriel({ id }: { id?: string }) {
             return (
               <Pressable
                 key={k.k}
+                hitSlop={CIBLE}
                 onPress={() => setCat(k.k)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}>

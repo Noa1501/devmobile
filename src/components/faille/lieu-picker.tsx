@@ -14,7 +14,7 @@ import MapView, { Marker, PROVIDER_GOOGLE, type MapPressEvent } from 'react-nati
 import { Glass } from '@/components/faille/glass';
 import { distance, ETAGES, ETAGE_MAX, ETAGE_MIN, etageLabel, REGION_DEFAUT, ZONES, type Coord } from '@/lib/lieu';
 import { usePosition } from '@/lib/position';
-import { fonts, useFaille } from '@/theme/faille';
+import { CIBLE, fonts, useFaille } from '@/theme/faille';
 
 export type LieuSaisi = {
   batiment: string | null;
@@ -131,6 +131,7 @@ export function LieuPicker({ value, onChange, gps = true, etageRequis }: Props) 
 
         {gps ? (
           <Pressable
+            hitSlop={CIBLE}
             onPress={maPosition}
             accessibilityRole="button"
             accessibilityLabel="Revenir à ma position"
@@ -150,6 +151,7 @@ export function LieuPicker({ value, onChange, gps = true, etageRequis }: Props) 
           return (
             <Pressable
               key={z}
+              hitSlop={CIBLE}
               onPress={() => onChange({ batiment: on ? null : z })}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}>

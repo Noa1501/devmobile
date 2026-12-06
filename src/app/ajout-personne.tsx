@@ -89,6 +89,7 @@ export default function AjoutPersonneScreen() {
                   value={nom}
                   onChangeText={setNom}
                   placeholder="Prénom Nom"
+                  accessibilityLabel="Nom complet"
                   placeholderTextColor={c.muted}
                   autoCapitalize="words"
                   textContentType="name"
@@ -102,6 +103,7 @@ export default function AjoutPersonneScreen() {
                   value={email}
                   onChangeText={setEmail}
                   placeholder="prenom.nom@site.fr"
+                  accessibilityLabel="Email"
                   placeholderTextColor={c.muted}
                   autoCapitalize="none"
                   autoCorrect={false}

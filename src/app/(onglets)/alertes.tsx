@@ -26,7 +26,7 @@ import { depuis } from '@/lib/signalements';
 import { HorsLigne, InfoCache } from '@/components/faille/etat-donnees';
 import { useAlertes } from '@/providers/alertes';
 import { useAuth } from '@/providers/auth';
-import { fonts, useFaille } from '@/theme/faille';
+import { CIBLE, fonts, useFaille } from '@/theme/faille';
 
 // ── Petites icônes ──
 type I = { color: string; size?: number };
@@ -77,6 +77,7 @@ function Interrupteur({ on, onChange, label, disabled }: { on: boolean; onChange
   const { c } = useFaille();
   return (
     <Pressable
+      hitSlop={CIBLE}
       onPress={() => onChange(!on)}
       disabled={disabled}
       accessibilityRole="switch"
@@ -261,6 +262,7 @@ export default function AlertesScreen() {
           {question ? (
             <View style={styles.reponses}>
               <Pressable
+                hitSlop={CIBLE}
                 onPress={() => reponse(a, false)}
                 disabled={enCours === a.id}
                 accessibilityRole="button"
@@ -269,6 +271,7 @@ export default function AlertesScreen() {
                 <CrossIcon size={16} color={c.text} />
               </Pressable>
               <Pressable
+                hitSlop={CIBLE}
                 onPress={() => reponse(a, true)}
                 disabled={enCours === a.id}
                 accessibilityRole="button"

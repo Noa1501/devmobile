@@ -34,7 +34,7 @@ import {
   type NouveauSignalement,
 } from '@/lib/signalements';
 import { useAuth } from '@/providers/auth';
-import { fonts, useFaille } from '@/theme/faille';
+import { CIBLE, fonts, useFaille } from '@/theme/faille';
 
 const PHOTO_H = 300;
 
@@ -235,12 +235,14 @@ export default function SignalerScreen() {
                     value={recherche}
                     onChangeText={setRecherche}
                     placeholder="Matériel concerné (facultatif)"
+                    accessibilityLabel="Rechercher le matériel concerné"
                     placeholderTextColor={c.muted}
                     style={[styles.input, styles.flex, { color: c.text }]}
                     autoCapitalize="sentences"
                     returnKeyType="next"
                   />
                   <Pressable
+                    hitSlop={CIBLE}
                     onPress={() => setParcourir((v) => !v)}
                     accessibilityRole="button"
                     accessibilityLabel={parcourir ? 'Masquer le registre' : 'Choisir dans le registre'}
@@ -389,6 +391,7 @@ export default function SignalerScreen() {
           </Pressable>
           <Glass style={styles.photoActions}>
             <Pressable
+              hitSlop={CIBLE}
               onPress={() => choisirPhoto('galerie')}
               accessibilityRole="button"
               accessibilityLabel="Choisir dans la galerie"
@@ -397,6 +400,7 @@ export default function SignalerScreen() {
             </Pressable>
             {photo ? (
               <Pressable
+                hitSlop={CIBLE}
                 onPress={() => setPhoto(null)}
                 accessibilityRole="button"
                 accessibilityLabel="Retirer la photo"
@@ -405,6 +409,7 @@ export default function SignalerScreen() {
               </Pressable>
             ) : null}
             <Pressable
+              hitSlop={CIBLE}
               onPress={() => choisirPhoto('camera')}
               accessibilityRole="button"
               accessibilityLabel="Prendre une photo"

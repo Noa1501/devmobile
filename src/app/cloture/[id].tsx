@@ -251,7 +251,7 @@ export default function ClotureScreen() {
 
             {/* Rappel du signalement */}
             <View style={styles.rappel}>
-              {photo ? <Image source={{ uri: photo }} style={styles.vignette} contentFit="cover" /> : null}
+              {photo ? <Image source={{ uri: photo }} style={styles.vignette} contentFit="cover" accessibilityLabel="Photo du signalement" /> : null}
               <View style={styles.flex}>
                 {s.note ? (
                   <Text style={[styles.rappelNote, { color: c.text }]} numberOfLines={2}>
@@ -332,6 +332,7 @@ export default function ClotureScreen() {
                     onChangeText={setNouvelle}
                     onSubmitEditing={ajouterPiece}
                     placeholder="Ajouter une pièce…"
+                    accessibilityLabel="Ajouter une pièce"
                     placeholderTextColor={c.muted}
                     returnKeyType="done"
                     blurOnSubmit={false}

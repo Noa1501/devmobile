@@ -24,7 +24,7 @@ import {
   type Signalement,
 } from '@/lib/signalements';
 import { useAuth } from '@/providers/auth';
-import { fonts, useFaille } from '@/theme/faille';
+import { CIBLE, fonts, useFaille } from '@/theme/faille';
 
 type Filtre = 'all' | 'urgent' | Categorie;
 
@@ -240,7 +240,7 @@ export default function CarteScreen() {
             const on = f.k === filtre;
             const n = parEtage.filter(({ s }) => correspond(s, f.k)).length;
             return (
-              <Pressable key={f.k} onPress={() => {
+              <Pressable key={f.k} hitSlop={CIBLE} onPress={() => {
                   filtreChange.current = true;
                   setFiltre(f.k);
                 }} accessibilityRole="button" accessibilityState={{ selected: on }}>
@@ -269,7 +269,7 @@ export default function CarteScreen() {
           ].map((e) => {
             const on = e.v === etage;
             return (
-              <Pressable key={e.label} onPress={() => {
+              <Pressable key={e.label} hitSlop={CIBLE} onPress={() => {
                   filtreChange.current = true;
                   setEtage(e.v);
                 }} accessibilityRole="button" accessibilityState={{ selected: on }}>

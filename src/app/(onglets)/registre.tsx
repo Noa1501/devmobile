@@ -16,7 +16,7 @@ import { HorsLigne, InfoCache } from '@/components/faille/etat-donnees';
 import { chargerAvecCache, HorsLigneSansCache } from '@/lib/cache';
 import { useAuRetourDuReseau } from '@/lib/reseau';
 import { useAuth } from '@/providers/auth';
-import { fonts, useFaille } from '@/theme/faille';
+import { CIBLE, fonts, useFaille } from '@/theme/faille';
 
 type Filtre = 'all' | Categorie;
 
@@ -159,6 +159,7 @@ export default function RegistreScreen() {
                 return (
                   <Pressable
                     key={f.k}
+                    hitSlop={CIBLE}
                     onPress={() => setFiltre(f.k)}
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}>

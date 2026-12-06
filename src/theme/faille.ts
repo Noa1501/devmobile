@@ -44,6 +44,9 @@ export const palette = {
 
 export type FaillePalette = { [K in keyof (typeof palette)['dark']]: string };
 
+/** Marge de toucher pour les petits boutons (chips, pastilles) : zone touchable ≥ 48 px. */
+export const CIBLE = { top: 8, bottom: 8, left: 4, right: 4 } as const;
+
 /** Noms des polices chargées dans le layout racine. */
 export const fonts = {
   title: 'BigShoulders_800ExtraBold',

@@ -87,6 +87,7 @@ export default function ConnexionScreen() {
                 value={email}
                 onChangeText={setEmail}
                 placeholder="prenom.nom@site.fr"
+                accessibilityLabel="Email"
                 placeholderTextColor={c.muted}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -105,6 +106,7 @@ export default function ConnexionScreen() {
                   value={password}
                   onChangeText={setPassword}
                   placeholder="••••••••"
+                  accessibilityLabel="Mot de passe"
                   placeholderTextColor={c.muted}
                   secureTextEntry={!showPwd}
                   textContentType="password"

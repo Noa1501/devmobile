@@ -78,6 +78,7 @@ export default function NouveauMdpScreen() {
               <TextInput
                 value={pwd}
                 onChangeText={setPwd}
+                accessibilityLabel="Nouveau mot de passe"
                 secureTextEntry
                 textContentType="newPassword"
                 autoComplete="new-password"
@@ -92,6 +93,7 @@ export default function NouveauMdpScreen() {
               <TextInput
                 value={confirm}
                 onChangeText={setConfirm}
+                accessibilityLabel="Confirmer le mot de passe"
                 secureTextEntry
                 textContentType="newPassword"
                 autoComplete="new-password"

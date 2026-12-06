@@ -24,7 +24,7 @@ import { listerEquipe, type Membre } from '@/lib/admin';
 import { chargerAvecCache, HorsLigneSansCache } from '@/lib/cache';
 import { useAuRetourDuReseau } from '@/lib/reseau';
 import { useAuth, type Role } from '@/providers/auth';
-import { fonts, useFaille } from '@/theme/faille';
+import { CIBLE, fonts, useFaille } from '@/theme/faille';
 
 type Filtre = 'all' | Role;
 
@@ -165,6 +165,7 @@ export default function EquipeScreen() {
                   return (
                     <Pressable
                       key={f.k}
+                      hitSlop={CIBLE}
                       onPress={() => setFiltre(f.k)}
                       accessibilityRole="button"
                       accessibilityState={{ selected: on }}>
