@@ -10,9 +10,9 @@ Référence : **OWASP Mobile Top 10 (2024)**. Chaque point renvoie au code qui l
 | 2 | Clé `service_role` uniquement côté serveur | Utilisée seulement dans l'Edge Function `gerer-utilisateur` (variable d'environnement Supabase) |
 | 3 | Clé Google Maps hors du code | Lue dans `.env.local` par `app.config.js`, jamais dans `app.json` |
 | 4 | Règles d'accès côté serveur (RLS) sur toutes les tables | `supabase/03…06*.sql` ; accès `anon` révoqué |
-| 5 | Règles d'accès testées avec 2 comptes | `supabase/tests/test_regles_acces.sql` (4 tests ✅) |
-| 6 | Rôles et droits d'admin non modifiables par l'utilisateur | ✅ | Pas de droit `update` sur `profiles` ; changements via Edge Function réservée aux admins |
-| 7 | Création de comptes réservée à l'admin, mot de passe provisoire aléatoire | ✅ | `crypto.getRandomValues` (Edge Function) ; changement obligatoire à la 1re connexion |
+| 5 | Règles d'accès testées avec 2 comptes | `supabase/tests/test_regles_acces.sql` (4 tests) |
+| 6 | Rôles et droits d'admin non modifiables par l'utilisateur | Pas de droit `update` sur `profiles` ; changements via Edge Function réservée aux admins |
+| 7 | Création de comptes réservée à l'admin, mot de passe provisoire aléatoire | `crypto.getRandomValues` (Edge Function) ; changement obligatoire à la 1re connexion |
 | 8 | Politique de mot de passe | 8 caractères minimum + 1 chiffre (`nouveau-mdp.tsx`) |
 | 9 | Session stockée de façon chiffrée | `expo-secure-store` (Android Keystore / iOS Keychain) via `lib/secure-storage.ts` |
 | 10 | Déverrouillage biométrique limité dans le temps | Mot de passe redemandé après 30 jours (`lib/biometrics.ts`) |
