@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } 
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CompteButton } from '@/components/faille/compte-button';
+import { EnAttente } from '@/components/faille/en-attente';
 import { Glass } from '@/components/faille/glass';
 import { LieuBloc } from '@/components/faille/lieu-bloc';
 import { NAV_BAR_ESPACE } from '@/components/faille/nav-bar';
@@ -169,6 +170,7 @@ export default function TachesScreen() {
                 </Text>
               ) : null}
               <InfoCache date={cache} />
+              <EnAttente />
 
               {/* Carte « En cours » */}
               {onglet === 'afaire' && enCours ? (

@@ -13,12 +13,16 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { ConfirmCompte, type CompteAction } from '@/components/faille/confirm-compte';
+import { CompteButton } from '@/components/faille/compte-button';
+import { EnAttente } from '@/components/faille/en-attente';
+import { HorsLigne, InfoCache } from '@/components/faille/etat-donnees';
 import { Glass } from '@/components/faille/glass';
 import { NAV_BAR_ESPACE } from '@/components/faille/nav-bar';
 import { MembreSheet } from '@/components/faille/membre-sheet';
 import { SiteMap } from '@/components/faille/site-map';
 import { listerEquipe, type Membre } from '@/lib/admin';
+import { chargerAvecCache, HorsLigneSansCache } from '@/lib/cache';
+import { useAuRetourDuReseau } from '@/lib/reseau';
 import { useAuth, type Role } from '@/providers/auth';
 import { fonts, useFaille } from '@/theme/faille';
 
@@ -41,7 +45,6 @@ export default function EquipeScreen() {
   const { c } = useFaille();
   const insets = useSafeAreaInsets();
   const { session, profile } = useAuth();
-  const [confirm, setConfirm] = useState<CompteAction | null>(null);
   const [selection, setSelection] = useState<Membre | null>(null);
 
   const [membres, setMembres] = useState<Membre[]>([]);
@@ -49,18 +52,26 @@ export default function EquipeScreen() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [recherche, setRecherche] = useState('');
   const [filtre, setFiltre] = useState<Filtre>('all');
+  const [cache, setCache] = useState<Date | null>(null);
+  const [horsLigne, setHorsLigne] = useState(false);
+  const uid = session?.user.id;
 
   const charger = useCallback(async () => {
+    if (!uid) return;
     setChargement(true);
     setErreur(null);
     try {
-      setMembres(await listerEquipe());
+      const r = await chargerAvecCache(uid, 'equipe', listerEquipe);
+      setMembres(r.data);
+      setCache(r.cache);
+      setHorsLigne(false);
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'Erreur de chargement');
+      if (e instanceof HorsLigneSansCache) setHorsLigne(true);
+      else setErreur(e instanceof Error ? e.message : 'Erreur de chargement');
     } finally {
       setChargement(false);
     }
-  }, []);
+  }, [uid]);
 
   // Recharge à chaque affichage de l'écran (ex. retour de « Ajouter une personne »).
   useFocusEffect(
@@ -68,6 +79,9 @@ export default function EquipeScreen() {
       charger();
     }, [charger]),
   );
+
+  // Retour du réseau → liste à jour sans geste.
+  useAuRetourDuReseau(charger);
 
   if (!session || profile?.role !== 'admin') return <Redirect href={'/' as Href} />;
 
@@ -106,21 +120,13 @@ export default function EquipeScreen() {
           ItemSeparatorComponent={Espace}
           ListHeaderComponent={
             <View style={styles.entete}>
-              <View style={styles.actions}>
-                <Pressable onPress={() => setConfirm('switch')} accessibilityRole="button">
-                  <Glass interactive style={styles.pill}>
-                    <Text style={[styles.pillText, { color: c.muted }]}>Changer de compte</Text>
-                  </Glass>
-                </Pressable>
-                <Pressable onPress={() => setConfirm('logout')} accessibilityRole="button">
-                  <Glass interactive style={styles.pill}>
-                    <Text style={[styles.pillText, { color: c.text }]}>Se déconnecter</Text>
-                  </Glass>
-                </Pressable>
+              <View style={styles.topRow}>
+                <CompteButton />
               </View>
               <Text style={[styles.kicker, styles.sous, { color: c.muted }]} numberOfLines={1}>
-                Administrateur · Site Nord
+                Administrateur
               </Text>
+              <EnAttente />
 
               <View style={styles.header}>
                 <Text style={[styles.title, { color: c.text }]}>Équipe</Text>
@@ -178,10 +184,13 @@ export default function EquipeScreen() {
                   {erreur}
                 </Text>
               ) : null}
+              <InfoCache date={cache} />
             </View>
           }
           ListEmptyComponent={
-            chargement ? null : (
+            horsLigne ? (
+              <HorsLigne />
+            ) : chargement ? null : (
               <Glass style={styles.vide}>
                 <Text style={[styles.empty, { color: c.muted }]}>Personne ne correspond.</Text>
               </Glass>
@@ -213,7 +222,6 @@ export default function EquipeScreen() {
         />
       </SafeAreaView>
 
-      <ConfirmCompte action={confirm} onClose={() => setConfirm(null)} />
       <MembreSheet membre={selection} onClose={() => setSelection(null)} onChanged={charger} />
     </View>
   );
@@ -227,9 +235,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { paddingHorizontal: 20, paddingTop: 16 },
   flex: { flex: 1 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
-  pill: { height: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center' },
-  pillText: { fontFamily: fonts.bodySemiBold, fontSize: 13 },
+  topRow: { marginTop: 8, flexDirection: 'row', justifyContent: 'flex-end' },
   sous: { marginTop: 14 },
   kicker: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.3 },
   header: { marginTop: 6, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
